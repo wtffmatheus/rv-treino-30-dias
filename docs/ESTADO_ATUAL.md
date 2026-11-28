@@ -1,6 +1,20 @@
 # RV30 — estado atual
 
-Atualizado em 22/11/2026 (branch `feat/rv30-auth-cursos-20261122`). Este é o documento de referência do projeto. Relatórios datados ficam em [`archive/`](archive/) e não descrevem o estado atual.
+Atualizado em 28/11/2026 (branch `feat/rv30-auth-cursos-20261122`). Este é o documento de referência do projeto. Relatórios datados ficam em [`archive/`](archive/) e não descrevem o estado atual.
+
+## Publicação de convites em 28/11/2026
+
+| Peça | Versão ativa | Reversão |
+| --- | --- | --- |
+| Vercel | `dpl_HJ37neVo36HVR6SeeKeqkfwScvqP`, commit `4ea9de5` | `dpl_GXoyHF9bUGtajoyvuptyzCa71maD` |
+| Worker `rv30-platform-staging` | `a39c1470-95a2-40d2-aa73-ae4af729f8d9` | `d2a8be1b-415b-44ba-80b3-7651a4a59799` |
+| D1 | Backup privado anterior à promoção em `output/backups/`. A publicação dispensou migração. | Versão anterior do Worker |
+
+O cadastro administrativo envia o link de ativação por padrão. Para uma conta que ainda aguarda ativação, **Enviar convite por e-mail** fica ao lado de **Gerar convite de ativação** em **Acesso seguro**. O Resend envia a partir de `avisos.rvfisiologista.com.br`. A equipe vê no cadastro a confirmação de envio ou a mensagem de falha. Cada link enviado por e-mail vale 72 horas e é de uso único.
+
+O [GitHub Actions](https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46183497011) aprovou o commit. O preview `dpl_7kZLpSgT1qsmn3tWcMcnrEE9WUDD` e o candidato de produção READY passaram pelas verificações de interface em Chromium com APIs de teste. Em D1 local, o Resend aceitou os disparos automático e manual e os dois links permitiram ativação uma vez. O Worker de homologação repetiu os dois envios com D1 isolado e registrou as operações na auditoria.
+
+Em produção, Chromium verificou login, cadastro com envio automático, envio pela ficha de um cadastro existente, histórico e logout em contas de validação. O provedor aceitou os envios. As capturas revisadas ficam em `output/qa-previews/convites/`. A chegada na caixa de entrada ainda depende de confirmação.
 
 ## Publicação de 23/11/2026
 
@@ -39,8 +53,8 @@ Correções: a rota antiga `/api/qa/set-password` da revisão privada responde 4
 | Área | Situação |
 | --- | --- |
 | Login, logout, sessões | Funcionando no domínio |
-| “Esqueceu sua senha?” com código de 6 dígitos | Implementado e testado localmente; **envio real depende da ativação do Email Sending** (abaixo) |
-| Cadastro de alunos com escolha de cursos e convite por e-mail | Implementado e testado localmente; sem e-mail ativo, a equipe usa o link privado (a equipe nunca vê a senha) |
+| “Esqueceu sua senha?” com código de 6 dígitos | Implementado e testado localmente. Recuperação pública desativada. |
+| Cadastro de alunos com escolha de cursos e convite por e-mail | Validado em produção com Resend. Envio automático ao cadastrar e envio pela ficha dos alunos que aguardam ativação. |
 | Catálogo multi-curso, aulas, matrículas por curso | Implementado (migração aditiva `backend/platform/catalog-schema.sql`) |
 | Meus cursos e página `/curso/:id` | Implementado |
 | Vendas e pagamentos | Desativados até integração homologada |
@@ -49,17 +63,11 @@ Correções: a rota antiga `/api/qa/set-password` da revisão privada responde 4
 
 Código de 6 dígitos com `crypto.getRandomValues` e amostragem por rejeição; armazenado só como HMAC-SHA256 com o pepper; validade de 10 minutos; uso único com consumo condicional (corrida concorrente coberta por teste); máximo de 5 tentativas contadas antes da comparação; reenvio após 60 s; limites de 20 pedidos por IP e 5 por e-mail a cada 15 minutos; resposta idêntica para e-mail inexistente; se o provedor falhar, o código é descartado e nenhuma senha muda; senha nova de 12 a 128 caracteres; sessões antigas encerradas só após a troca.
 
-### Envio de e-mail — configuração pendente
+### Configuração do e-mail transacional
 
-O Worker usa o binding `EMAIL` do Cloudflare Email Service (alternativa: segredo `RESEND_API_KEY`). Remetente configurado: `RV Treino 30 Dias <nao-responda@avisos.rvfisiologista.com.br>`. Para ativar:
+O Worker usa o segredo `RESEND_API_KEY` com o remetente `nao-responda@avisos.rvfisiologista.com.br`. `EMAIL_INVITATIONS_ENABLED` ativa o envio administrativo. `EMAIL_DELIVERY_ENABLED` controla a recuperação pública e está em `"false"`, por isso `/api/config` informa `recoveryMode: administrative_invite`.
 
-Teste real em 23/11/2026 00:12 UTC, no domínio oficial: o Worker tentou enviar e o Cloudflare respondeu `E_SENDER_DOMAIN_NOT_CONFIGURED`. O código foi descartado e nenhuma senha mudou. Por isso a variável `EMAIL_DELIVERY_ENABLED` está em `"false"`.
-
-1. No painel Cloudflare (Email → Email Sending), ativar o envio para o subdomínio `avisos.rvfisiologista.com.br`. O painel cria os registros SPF/DKIM desse subdomínio; o SPF `-all` do domínio raiz não muda. O token atual do Wrangler recebe `Unauthorized [2036]` nessa API, então a ativação é feita pelo painel.
-2. Em `wrangler.platform.jsonc`, mudar `EMAIL_DELIVERY_ENABLED` para `"true"` e publicar o Worker (`npx wrangler deploy --config wrangler.platform.jsonc`).
-3. Em `/entrar`, usar “Esqueceu sua senha?” com uma conta própria e confirmar o recebimento. No D1, o evento `recovery_email_sent` comprova a entrega; `recovery_email_failed` indica nova falha (o código de erro aparece em `wrangler tail`).
-
-Sem isso, `/api/config` informa `recoveryMode: administrative_invite` e a tela explica que a recuperação está em ativação. Nada é simulado.
+O evento `invitation_email_sent` no D1 confirma que o provedor aceitou o convite. O status de entrega ao servidor do destinatário fica no painel do Resend. O Cloudflare Email Sending foi configurado para o subdomínio e o teste em 28/11 retornou `10208`, restrição do plano gratuito a destinos verificados.
 
 ## Banco de dados
 
