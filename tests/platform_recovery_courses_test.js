@@ -84,7 +84,8 @@ const SCHEMAS=['backend/qa/schema.sql','backend/platform/student-schema.sql','ba
   const newStudent=await a('/students',{method:'POST',body:{name:'Matheus Validação',email:'Novo.Aluno@Example.test',phone:'',courses:[{id:'rv30',days:30},{id:'mobilidade-essencial',days:90}]}})
   assert.equal(newStudent.status,201,JSON.stringify(newStudent.body));assert.equal(newStudent.body.invitation.sent,true)
   assert.equal(outbox.length,1);const invite=outbox[0]
-  assert.equal(invite.to,'novo.aluno@example.test');assert.match(invite.subject,/Ative seu acesso/)
+  assert.equal(invite.to,'novo.aluno@example.test');assert.equal(invite.subject,'Boas-vindas ao RV Treino 30 Dias')
+  assert.match(invite.html,/Criar minha senha/);assert.match(invite.text,/Olá, Matheus/);assert.match(invite.text,/72 horas/)
   assert.match(invite.html,/https:\/\/treino\.example\.test\/assets\/brand\/rv30-logo\.png/,'o e-mail usa a logo verdadeira do RV30')
   assert.match(invite.html,/Mobilidade Essencial/);assert.doesNotMatch(JSON.stringify(newStudent.body),/password|senha_temp/i,'o administrador não recebe senha')
   const inviteToken=invite.text.match(/#token=([a-f0-9]{64})&type=invitation/)[1]

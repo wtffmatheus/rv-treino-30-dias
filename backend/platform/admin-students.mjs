@@ -2,7 +2,7 @@ import {hashPassword} from '../qa/core.mjs'
 import {fail,issueIdentityToken} from './auth.mjs'
 import {accountKind,text,audit,adminWrite,findUser} from './admin-common.mjs'
 import {changeEnrollment,studentEnrollments} from './courses.mjs'
-import {emailProvider,sendEmail,invitationEmail} from './email.mjs'
+import {emailProvider,sendEmail,invitationEmail,passwordLinkEmail} from './email.mjs'
 const INVITE_HOURS=72
 export async function students(env,url,now){
  const term=text(url.searchParams.get('q')||'','a busca',120).toLowerCase(),filter=url.searchParams.get('status')||'all',page=Number(url.searchParams.get('page')||1)
@@ -84,8 +84,9 @@ export async function sendInvitation(env,session,id,now,purpose='invitation'){
  if(!emailProvider(env,'invitation'))return{sent:false,reason:'not_configured'}
  const user=await findUser(env,id),issued=await issueIdentityToken(env,session,id,purpose,now,INVITE_HOURS*3600000)
  const origin=String(env.EMAIL_ASSET_ORIGIN||'https://treino.rvfisiologista.com.br').replace(/\/$/,''),link=origin+'/entrar#'+new URLSearchParams({token:issued.token,type:purpose})
- const courses=(await studentEnrollments(env,id,now)).filter(x=>x.status==='active'||x.status==='scheduled').map(x=>x.title)
- try{await sendEmail(env,{to:user.email,...invitationEmail(env,{name:user.name,link,courses,hours:INVITE_HOURS})},'invitation')}
+ const courses=purpose==='invitation'?(await studentEnrollments(env,id,now)).filter(x=>x.status==='active'||x.status==='scheduled').map(x=>x.title):[]
+ const template=purpose==='invitation'?invitationEmail:passwordLinkEmail
+ try{await sendEmail(env,{to:user.email,...template(env,{name:user.name,link,courses,hours:INVITE_HOURS})},'invitation')}
  catch(error){console.error('invitation_email_failed',error?.code||error?.name||'unknown');await env.QA_DB.prepare('delete from identity_tokens where user_id=? and created_at=?').bind(id,now).run();return{sent:false,reason:'provider_error'}}
  try{await audit(env.QA_DB,session,'identity',id,purpose+'_email_sent',{},now).run()}
  catch(error){console.error('invitation_email_audit_failed',error?.code||error?.name||'unknown')}

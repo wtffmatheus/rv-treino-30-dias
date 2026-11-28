@@ -48,12 +48,41 @@ export function recoveryEmail(env,{name,code}){
  return{subject:`${code} é seu código do RV Treino 30 Dias`,html:layout(env,{preheader:`Código ${code} · expira em 10 minutos`,title:'Código de recuperação',body}),text:`RV Treino 30 Dias\n\nSeu código de recuperação: ${code}\nO código expira em 10 minutos e funciona uma única vez.\n\nSe você não solicitou a recuperação, ignore este e-mail. Sua senha atual continua valendo.\n\n${siteOrigin(env)}`}
 }
 export function invitationEmail(env,{name,link,courses,hours}){
- const first=escape(String(name||'').trim().split(/\s+/)[0]||'aluno')
- const list=courses.length?`<ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.7">${courses.map(c=>`<li>${escape(c)}</li>`).join('')}</ul>`:''
- const body=`<h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;color:#ffffff">Seu acesso foi liberado</h1>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.6">Olá, ${first}. A equipe RV Fisiologia criou sua conta. Defina sua própria senha para entrar.</p>${list}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td style="border-radius:12px;background:#67d7f6"><a href="${escape(link)}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#061a22;text-decoration:none">Ativar meu acesso</a></td></tr></table>
-<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#b7d0d5">O link vale por ${hours} horas e funciona uma única vez. Ninguém da equipe conhece ou define a sua senha.</p>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#b7d0d5">Se você não esperava este convite, ignore este e-mail.</p>`
- return{subject:'Ative seu acesso ao RV Treino 30 Dias',html:layout(env,{preheader:'Defina sua senha e comece seus treinos.',title:'Ativação de acesso',body}),text:`RV Treino 30 Dias\n\nOlá! A equipe RV Fisiologia criou sua conta.\n${courses.map(c=>'- '+c).join('\n')}\n\nDefina sua senha (válido por ${hours} horas, uso único):\n${link}\n\nSe você não esperava este convite, ignore este e-mail.`}
+ const first=String(name||'').trim().split(/\s+/)[0]
+ const greeting=first?`Olá, ${first}!`:'Olá!'
+ const subject='Boas-vindas ao RV Treino 30 Dias'
+ const introduction='Que bom ter você com a gente. Aqui você pode acessar as aulas liberadas, treinar no seu ritmo e acompanhar seu progresso com a orientação da fisiologista Rosângela Varas.'
+ const nextStep='Crie sua senha para entrar na Área do Aluno.'
+ const expiry=`Este link é pessoal, vale por ${hours} horas e pode ser usado uma única vez.`
+ const coursesHtml=courses.length?`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;background:#102c39;border-left:3px solid #67d7f6;border-radius:8px"><tr><td style="padding:16px 18px">
+<p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#9fe6fa">Cursos liberados para você</p>
+<ul style="margin:0;padding-left:18px;font-size:15px;line-height:1.6;color:#f3f8fc">${courses.map(c=>`<li>${escape(c)}</li>`).join('')}</ul>
+</td></tr></table>`:''
+ const body=`<h1 style="margin:12px 0 16px;font-size:30px;line-height:1.18;color:#ffffff">${subject}</h1>
+<p style="margin:0 0 10px;font-size:16px;font-weight:700;color:#f3f8fc">${escape(greeting)}</p>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.65;color:#dfebf1">${introduction}</p>
+${coursesHtml}
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#f3f8fc">${nextStep}</p>
+${emailButton(link,'Criar minha senha')}
+<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#b7d0d5">${expiry}</p>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#dfebf1">A gente se vê nos treinos!<br><strong>Equipe RV Fisiologia</strong></p>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#b7d0d5">Se você não esperava este convite, pode ignorar este e-mail.</p>`
+ const courseList=courses.length?`Cursos liberados para você\n${courses.map(c=>'- '+c).join('\n')}\n\n`:''
+ const text=`${subject}\n\n${greeting}\n\n${introduction}\n\n${courseList}${nextStep}\n${link}\n\n${expiry}\n\nA gente se vê nos treinos!\nEquipe RV Fisiologia\n\nSe você não esperava este convite, pode ignorar este e-mail.`
+ return{subject,html:layout(env,{preheader:'Crie sua senha para acessar suas aulas e começar no seu ritmo.',title:subject,body}),text}
+}
+
+function emailButton(link,label){
+ return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td bgcolor="#67d7f6" style="border-radius:8px"><a href="${escape(link)}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#061a22;text-decoration:none">${escape(label)}</a></td></tr></table>`
+}
+
+export function passwordLinkEmail(env,{link,hours}){
+ const subject='Redefina sua senha do RV Treino 30 Dias'
+ const expiry=`O link vale por ${hours} horas e funciona uma única vez.`
+ const body=`<h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#ffffff">Redefina sua senha</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6">Use o link para criar uma nova senha para sua conta.</p>
+${emailButton(link,'Redefinir minha senha')}
+<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#b7d0d5">${expiry}</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#b7d0d5">Se você não solicitou a recuperação, ignore este e-mail.</p>`
+ return{subject,html:layout(env,{preheader:'Escolha uma nova senha para entrar no RV30.',title:subject,body}),text:`${subject}\n\n${link}\n\n${expiry}\n\nSe você não solicitou a recuperação, ignore este e-mail.`}
 }

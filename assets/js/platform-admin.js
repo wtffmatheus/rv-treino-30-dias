@@ -109,7 +109,25 @@
   async function studentList(target,query='',filter='all',page=1){
    const result=await request('/api/admin/students?'+new URLSearchParams({q:query,status:filter,page})),search=field('Nome ou e-mail','q',query),select=field('Situação','status',filter,'select',{choices:[['all','Todos'],['active','Matrícula ativa'],['blocked','Bloqueados'],['expired','Expirados'],['revoked','Revogados'],['none','Sem matrícula'],['inactive','Sem login em 30 dias']].map(([value,label])=>({value,label}))}),filters=el('form',null,'platform-filters'),go=el('button','Buscar','button button--secondary');go.type='submit';filters.append(search.wrapper,select.wrapper,go);filters.addEventListener('submit',async event=>{event.preventDefault();try{await studentList(target,search.input.value,select.input.value)}catch(error){globalStatus.textContent=error.message}})
    target.replaceChildren(el('h1','Alunos'),notice(),filters,el('p',result.total+' perfil(is) encontrado(s).'))
-   if(result.students.length)target.append(table(['Aluno','Conta','Matrícula','Progresso','Último login'],result.students.map(x=>[internal(x.name,'students',{id:x.id}),x.status==='blocked'?pill('Bloqueada','danger'):x.verified_at?pill('Ativa','active'):pill('Convite pendente','pending'),!x.expires_at?pill('Sem matrícula','muted'):x.revoked?pill('Revogada','danger'):'Até '+date(x.expires_at),x.completed+'/30',date(x.last_login)])))
+   if(result.students.length){
+    const rows=result.students.map(x=>{
+     const profile=el('div',null,'platform-student-row'),profileLink=internal(x.name,'students',{id:x.id})
+     const actions=el('div',null,'platform-actions'),open=internal('Abrir ficha','students',{id:x.id})
+     open.className='button button--secondary'
+     actions.append(open)
+     const blocked=x.status==='blocked',pending=!blocked&&!x.verified_at
+     profile.append(profileLink,actions)
+     if(pending){
+      const feedback=status()
+      actions.append(window.RVPlatformCourses.emailInvite(x.id,true,'invitation',feedback))
+      profile.append(feedback)
+     }
+     const accountState=blocked?pill('Bloqueada','danger'):pending?pill('Convite pendente','pending'):pill('Ativa','active')
+     const enrollment=!x.expires_at?pill('Sem matrícula','muted'):x.revoked?pill('Revogada','danger'):'Até '+date(x.expires_at)
+     return [profile,accountState,enrollment,x.completed+'/30',date(x.last_login)]
+    })
+    target.append(table(['Aluno','Conta','Matrícula','Progresso','Último login'],rows))
+   }
    else target.append(el('p','Nenhum aluno neste filtro.','platform-empty'))
    const paging=el('div',null,'platform-actions');if(page>1)paging.append(button('Página anterior',()=>studentList(target,query,filter,page-1)));if(result.total>page*25)paging.append(button('Próxima página',()=>studentList(target,query,filter,page+1)));target.append(paging)
    const feedback=status();target.append(button('Exportar relatório CSV',btn=>run(btn,feedback,async()=>{const response=await fetch('/api/admin/report',{credentials:'same-origin',cache:'no-store'});if(!response.ok){const result=await response.json();throw Error(result.message)}const object=URL.createObjectURL(await response.blob()),download=link('Baixar',object);download.download='rv30-alunos.csv';download.click();setTimeout(()=>URL.revokeObjectURL(object),1000)})),feedback)

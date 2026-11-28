@@ -37,6 +37,9 @@
 .platform-table tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
 .platform-table tr:last-child td{border-bottom:0}.platform-table td span{white-space:pre-wrap}
 .platform-table td:first-child{font-weight:700;color:var(--text)}
+.platform-student-row{display:grid;gap:8px}
+.platform-student-row .platform-status{margin:0;font-weight:400}
+.platform-student-row .platform-status:empty{position:absolute;min-height:0}
 .platform-empty{margin:18px 0;padding:36px 24px;border:1px dashed var(--line2);border-radius:var(--radius-panel);background:rgba(255,255,255,.012);color:var(--muted);text-align:center;font-size:15px;line-height:1.6}
 .platform-callout{margin:18px 0 0;padding:16px 20px;border:1px solid var(--accentLine);border-radius:var(--radius);background:var(--accentSoft);color:var(--soft);font-weight:600;line-height:1.6}
 .status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}

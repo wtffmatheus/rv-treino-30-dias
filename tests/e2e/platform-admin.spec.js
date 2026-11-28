@@ -9,7 +9,7 @@ async function setup(page,{support=false,emailDelivery=true}={}){
   if(path==='/api/account')return json({ok:true,isAdmin:!support,account:{id:'admin',name:'Conta de fixture',roles:support?['student']:['admin'],entitlements:[],testAccount:true}})
   if(path==='/api/admin/metrics')return json({ok:true,totals:{students:2,blocked:0,activeEnrollments:1,expiredEnrollments:0,newStudents:2,activeStudents:1,lessonsStarted:3,lessonsCompleted:1,averageProgress:2,completionRate:0,averageActivitySeconds:21,pendingSupport:0},activity:[],lessons:[],orders:[],definitions:{activity:'Atividade de fixture',period:'Período de fixture',notCompleted:'Sem conclusão'}})
   if(path==='/api/admin/students'&&method==='POST')return json({ok:false,message:'Já existe uma conta com esse e-mail.'},409)
-  if(path==='/api/admin/students')return json({ok:true,students:[],total:0,page:1})
+  if(path==='/api/admin/students')return json({ok:true,students:[{id:'pending',name:'Aluna de validação',status:'active',completed:0},{id:'active',name:'Aluno ativo',status:'active',verified_at:1,completed:0},{id:'blocked',name:'Aluno bloqueado',status:'blocked',completed:0}],total:3,page:1})
   if(path==='/api/admin/students/pending')return json({ok:true,user:{id:'pending',name:'Aluna de validação',email:'pending@example.test',status:'active'},emailDelivery,profile:{phone:''},roles:['student'],courses:[],enrollments:[],progress:[],activity:{seconds:0},notes:[],history:[],events:[]})
   if(path==='/api/admin/identity-tokens'&&method==='POST')return json({ok:true,delivery:'email',message:'Convite enviado por e-mail.'})
   if(path==='/api/admin/orders')return json({ok:true,orders:[],message:'Gateway não homologado.'})
@@ -45,6 +45,25 @@ test('Administração: enviar convite fica junto de gerar convite e usa o perfil
  await expect(section.getByRole('status').filter({hasText:'Convite enviado por e-mail.'})).toBeVisible()
  expect(calls.filter(x=>x.path==='/api/admin/identity-tokens').map(x=>x.body)).toEqual([{userId:'pending',purpose:'invitation',delivery:'email'}])
  expect(calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST')).toHaveLength(0)
+})
+test('Administração: aluno pendente recebe o convite diretamente da lista',async({page})=>{
+ const calls=await setup(page);await page.setViewportSize({width:390,height:844});await page.goto('/admin?view=students')
+ const row=page.getByRole('row').filter({hasText:'Aluna de validação'})
+ await expect(row).toBeVisible()
+ const captureWidths=[[390,844],[768,1024],[1366,768],[1440,900],[1920,1080]]
+ for(const [width,height] of [...captureWidths,[320,760],[375,812],[430,932],[1024,768]]){
+  await page.setViewportSize({width,height})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+  await expect(row.getByRole('button',{name:'Enviar convite por e-mail',exact:true})).toBeVisible()
+  if(process.env.RV_INVITE_QA_CAPTURE&&captureWidths.some(([size])=>size===width))await page.screenshot({path:`output/qa-previews/convites-lista/${width}x${height}.png`})
+ }
+ await page.setViewportSize({width:390,height:844})
+ await row.getByRole('button',{name:'Enviar convite por e-mail',exact:true}).click()
+ await expect(row.getByRole('status')).toHaveText('Convite enviado por e-mail.')
+ await expect(page.getByRole('button',{name:'Enviar convite por e-mail',exact:true})).toHaveCount(1)
+ expect(calls.filter(x=>x.path==='/api/admin/identity-tokens').map(x=>x.body)).toEqual([{userId:'pending',purpose:'invitation',delivery:'email'}])
+ await row.getByRole('link',{name:'Abrir ficha',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Aluna de validação',exact:true})).toBeVisible()
 })
 test('Administração: envio indisponível mantém o convite privado acessível',async({page})=>{
  await setup(page,{emailDelivery:false});await page.goto('/admin?view=students&id=pending')

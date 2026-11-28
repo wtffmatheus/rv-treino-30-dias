@@ -10,7 +10,7 @@ Atualizado em 28/11/2026 (branch `feat/rv30-auth-cursos-20261122`). Este é o do
 | Worker `rv30-platform-staging` | `a39c1470-95a2-40d2-aa73-ae4af729f8d9` | `d2a8be1b-415b-44ba-80b3-7651a4a59799` |
 | D1 | Backup privado anterior à promoção em `output/backups/`. A publicação dispensou migração. | Versão anterior do Worker |
 
-O cadastro administrativo envia o link de ativação por padrão. Para uma conta que ainda aguarda ativação, **Enviar convite por e-mail** fica ao lado de **Gerar convite de ativação** em **Acesso seguro**. O Resend envia a partir de `avisos.rvfisiologista.com.br`. A equipe vê no cadastro a confirmação de envio ou a mensagem de falha. Cada link enviado por e-mail vale 72 horas e é de uso único.
+O cadastro administrativo envia o link de ativação por padrão. Para uma conta que ainda aguarda ativação, **Enviar convite por e-mail** está na lista **Alunos**, junto de **Abrir ficha**, e também em **Acesso seguro** na ficha. O Resend envia **Boas-vindas ao RV Treino 30 Dias** pelo subdomínio `avisos.rvfisiologista.com.br`, com os cursos liberados e o botão **Criar minha senha**. O painel mostra a confirmação de envio ou a mensagem de falha. Cada link enviado por e-mail vale 72 horas e é de uso único.
 
 O [GitHub Actions](https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46183497011) aprovou o commit. O preview `dpl_7kZLpSgT1qsmn3tWcMcnrEE9WUDD` e o candidato de produção READY passaram pelas verificações de interface em Chromium com APIs de teste. Em D1 local, o Resend aceitou os disparos automático e manual e os dois links permitiram ativação uma vez. O Worker de homologação repetiu os dois envios com D1 isolado e registrou as operações na auditoria.
 
