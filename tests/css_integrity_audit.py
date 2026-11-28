@@ -26,6 +26,18 @@ def check_duplicate_props(selector, body, context='root'):
 if tinycss2:
     stylesheet=tinycss2.parse_stylesheet(css,skip_whitespace=True,skip_comments=True)
 
+    def walk_declarations(content, context):
+        declarations=tinycss2.parse_declaration_list(content,skip_comments=True,skip_whitespace=True)
+        properties=[]
+        for declaration in declarations:
+            if declaration.type == 'error':
+                errors.append(f'{context}: {declaration.message}')
+            elif declaration.type == 'declaration':
+                properties.append(declaration.name)
+        duplicates=sorted({name for name in properties if properties.count(name)>1})
+        if duplicates:
+            errors.append(f'{context}: propriedade duplicada no mesmo bloco: {duplicates}')
+
     def walk(rules, context='root'):
         for rule in rules:
             if rule.type == 'error':
@@ -33,19 +45,14 @@ if tinycss2:
                 continue
             if rule.type == 'qualified-rule':
                 selector=tinycss2.serialize(rule.prelude).strip()
-                decls=tinycss2.parse_declaration_list(rule.content,skip_comments=True,skip_whitespace=True)
-                props=[]
-                for decl in decls:
-                    if decl.type == 'error':
-                        errors.append(f'{context} {selector}: {decl.message}')
-                    elif decl.type == 'declaration':
-                        props.append(decl.name)
-                dup=sorted({name for name in props if props.count(name)>1})
-                if dup:
-                    errors.append(f'{context} {selector}: propriedade duplicada no mesmo bloco: {dup}')
+                walk_declarations(rule.content, f'{context} {selector}')
             elif rule.type == 'at-rule' and rule.content is not None:
-                nested=tinycss2.parse_rule_list(rule.content,skip_whitespace=True,skip_comments=True)
-                walk(nested, f'{context} @{rule.at_keyword} {tinycss2.serialize(rule.prelude).strip()}')
+                at_rule=f'{context} @{rule.at_keyword} {tinycss2.serialize(rule.prelude).strip()}'.rstrip()
+                if rule.lower_at_keyword in {'font-face', 'property'}:
+                    walk_declarations(rule.content, at_rule)
+                else:
+                    nested=tinycss2.parse_rule_list(rule.content,skip_whitespace=True,skip_comments=True)
+                    walk(nested, at_rule)
 
     walk(stylesheet)
 else:

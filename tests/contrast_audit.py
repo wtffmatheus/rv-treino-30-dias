@@ -3,7 +3,8 @@ import re, sys
 
 ROOT=Path(__file__).resolve().parents[1]
 css=(ROOT/'assets/css/tokens.css').read_text(encoding='utf-8')
-vars=dict(re.findall(r'--([\w-]+)\s*:\s*(#[0-9a-fA-F]{6})', css.split('}')[0]))
+root=re.search(r':root\s*\{([^}]+)\}',css)
+vars=dict(re.findall(r'--([\w-]+)\s*:\s*(#[0-9a-fA-F]{6})', root.group(1) if root else ''))
 
 def luminance(value):
     rgb=[int(value[i:i+2],16)/255 for i in (1,3,5)]
