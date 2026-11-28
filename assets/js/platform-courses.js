@@ -82,11 +82,21 @@
   }
 
   // Envio do convite por e-mail a partir da ficha do aluno.
-  function emailInvite(id, enabled, verified) {
-    const { el, button, status } = U(), feedback = status(), box = el('div', null, 'platform-actions')
-    if (!enabled) { box.append(el('p', 'Envio por e-mail ainda não ativado no servidor. Use o link privado abaixo.', 'platform-hint')); return box }
-    box.append(button(verified ? 'Enviar recuperação de senha por e-mail' : 'Enviar convite de ativação por e-mail', async btn => { btn.disabled = true; feedback.textContent = 'Enviando…'; const result = await window.RVApi.request('/api/admin/identity-tokens', { method: 'POST', body: { userId: id, purpose: verified ? 'recovery' : 'invitation', delivery: 'email' } }); btn.disabled = false; feedback.textContent = result.message || (result.ok ? 'Enviado.' : 'Não foi possível enviar.') }, 'button button--primary'), feedback)
-    return box
+  function emailInvite(id, enabled, purpose, feedback) {
+    const action = U().button(purpose === 'recovery' ? 'Enviar recuperação por e-mail' : 'Enviar convite por e-mail', async btn => {
+      btn.disabled = true
+      btn.setAttribute('aria-busy', 'true')
+      feedback.textContent = 'Enviando…'
+      try {
+        const result = await window.RVApi.request('/api/admin/identity-tokens', { method: 'POST', body: { userId: id, purpose, delivery: 'email' } })
+        feedback.textContent = result.message || (result.ok ? 'Enviado.' : 'Não foi possível enviar.')
+      } finally {
+        btn.removeAttribute('aria-busy')
+        btn.disabled = false
+      }
+    }, 'button button--primary')
+    action.disabled = !enabled
+    return action
   }
 
   // Catálogo de cursos e aulas.

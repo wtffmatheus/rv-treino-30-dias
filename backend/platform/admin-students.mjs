@@ -26,7 +26,7 @@ export async function studentDetail(env,id,now=Date.now()){
   db.prepare('select n.id,n.body,n.at,u.name as actor from admin_notes n join qa_users u on u.id=n.actor_id where user_id=? order by n.at desc limit 100').bind(id).all(),
   db.prepare(`select action,at,'identity' as entity from identity_events where user_id=? union all select action,at,entity from audit_events where subject_id=? order by at desc limit 100`).bind(id,id).all()
  ])
- return{ok:true,user,courses:await studentEnrollments(env,id,now),emailDelivery:!!emailProvider(env),profile:profile||{phone:''},roles:roles.results.map(x=>x.role),enrollments:enrollment.results,progress:progress.results,history:history.results,activity,notes:notes.results,events:events.results}
+ return{ok:true,user,courses:await studentEnrollments(env,id,now),emailDelivery:!!emailProvider(env,'invitation'),profile:profile||{phone:''},roles:roles.results.map(x=>x.role),enrollments:enrollment.results,progress:progress.results,history:history.results,activity,notes:notes.results,events:events.results}
 }
 export async function createStudent(env,session,input,now){
  await adminWrite(env,session,now)
@@ -81,10 +81,13 @@ export async function studentInvite(env,session,id,input,now){
 // The administrator never sees or chooses the password: the student receives
 // a single-use link (stored hashed) and defines it in /entrar.
 export async function sendInvitation(env,session,id,now,purpose='invitation'){
- if(!emailProvider(env))return{sent:false,reason:'not_configured'}
+ if(!emailProvider(env,'invitation'))return{sent:false,reason:'not_configured'}
  const user=await findUser(env,id),issued=await issueIdentityToken(env,session,id,purpose,now,INVITE_HOURS*3600000)
  const origin=String(env.EMAIL_ASSET_ORIGIN||'https://treino.rvfisiologista.com.br').replace(/\/$/,''),link=origin+'/entrar#'+new URLSearchParams({token:issued.token,type:purpose})
  const courses=(await studentEnrollments(env,id,now)).filter(x=>x.status==='active'||x.status==='scheduled').map(x=>x.title)
- try{await sendEmail(env,{to:user.email,...invitationEmail(env,{name:user.name,link,courses,hours:INVITE_HOURS})});await audit(env.QA_DB,session,'identity',id,purpose+'_email_sent',{},now).run();return{sent:true}}
+ try{await sendEmail(env,{to:user.email,...invitationEmail(env,{name:user.name,link,courses,hours:INVITE_HOURS})},'invitation')}
  catch(error){console.error('invitation_email_failed',error?.code||error?.name||'unknown');await env.QA_DB.prepare('delete from identity_tokens where user_id=? and created_at=?').bind(id,now).run();return{sent:false,reason:'provider_error'}}
+ try{await audit(env.QA_DB,session,'identity',id,purpose+'_email_sent',{},now).run()}
+ catch(error){console.error('invitation_email_audit_failed',error?.code||error?.name||'unknown')}
+ return{sent:true}
 }

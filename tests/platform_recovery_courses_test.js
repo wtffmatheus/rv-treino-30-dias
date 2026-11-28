@@ -41,6 +41,10 @@ const SCHEMAS=['backend/qa/schema.sql','backend/platform/student-schema.sql','ba
   const signin=async(id,password)=>{const result=await login(id,password);assert.equal(result.status,200,id+' deveria entrar');return result.headers.get('set-cookie').split(';')[0]}
   const passwordRow=id=>db.prepare('select password_hash,password_salt,credential_version from qa_users where id=?').bind(id).first()
   const tick=minutes=>{now+=minutes*60000}
+  const {emailProvider}=await import('../backend/platform/email.mjs')
+  const resendEnv={...env,RESEND_API_KEY:'re_fixture_not_a_real_secret',EMAIL_DELIVERY_ENABLED:'false',EMAIL_INVITATIONS_ENABLED:'true'}
+  assert.equal(emailProvider(resendEnv,'invitation'),'resend','convites usam o Resend mesmo com o binding Cloudflare disponível')
+  assert.equal(emailProvider(resendEnv),null,'ativar convites não abre a recuperação pública')
 
   // ---- Senha: login, recusa, persistência --------------------------------
   let admin=await signin('admin',initial.admin)
@@ -129,6 +133,15 @@ const SCHEMAS=['backend/qa/schema.sql','backend/platform/student-schema.sql','ba
   const studentDetail=await a('/students/'+id);assert.deepEqual(studentDetail.body.courses.map(x=>x.courseId),['rv30','mobilidade-essencial'])
   // Histórico do RV30 preservado.
   assert.equal((await db.prepare("select count(*) as n from qa_progress where user_id='ana'").first()).n,2)
+
+  const existing=await a('/students',{method:'POST',body:{name:'Aluno sem convite',email:'existente@example.test',sendInvite:false}})
+  assert.equal(existing.status,201);assert.equal(existing.body.invitation.sent,false)
+  const sent=await a('/identity-tokens',{method:'POST',body:{userId:existing.body.id,purpose:'invitation',delivery:'email'}})
+  assert.equal(sent.status,200);assert.equal(sent.body.delivery,'email');assert.equal(sent.body.token,undefined)
+  const existingInvite=outbox.at(-1)
+  assert.equal(existingInvite.to,'existente@example.test')
+  const existingToken=existingInvite.text.match(/#token=([a-f0-9]{64})&type=invitation/)[1]
+  assert.equal((await call('/auth/accept',{method:'POST',body:{token:existingToken,password:'MinhaSenhaDoConvite2'}})).status,200)
   assert.equal((await call('/courses/rv30',{cookie:ana})).status,200,'RV30 continua respondendo pela rota original')
 
   // ---- Recuperação por código -------------------------------------------------

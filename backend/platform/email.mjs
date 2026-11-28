@@ -2,16 +2,17 @@
 // binding (env.EMAIL) or Resend (env.RESEND_API_KEY secret). There is no
 // simulated delivery: without a provider every caller fails closed.
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
-export function emailProvider(env){
+export function emailProvider(env,flow){
  // Explicit switch: only turned on after a real delivery was confirmed for the sender domain.
- if(env.EMAIL_DELIVERY_ENABLED!=='true')return null
+ const enabled=flow==='invitation'?(env.EMAIL_INVITATIONS_ENABLED??env.EMAIL_DELIVERY_ENABLED):env.EMAIL_DELIVERY_ENABLED
+ if(enabled!=='true')return null
  if(typeof env.EMAIL_FROM!=='string'||!/<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(env.EMAIL_FROM.trim()))return null
- if(env.EMAIL&&typeof env.EMAIL.send==='function')return'cloudflare'
  if(typeof env.RESEND_API_KEY==='string'&&env.RESEND_API_KEY.length>=20)return'resend'
+ if(env.EMAIL&&typeof env.EMAIL.send==='function')return'cloudflare'
  return null
 }
-export async function sendEmail(env,{to,subject,html,text}){
- const provider=emailProvider(env)
+export async function sendEmail(env,{to,subject,html,text},flow){
+ const provider=emailProvider(env,flow)
  if(!provider)throw Object.assign(new Error('Envio de e-mail não configurado.'),{code:'EMAIL_NOT_CONFIGURED'})
  if(provider==='cloudflare'){
   const result=await env.EMAIL.send({to,from:env.EMAIL_FROM.trim(),subject,html,text})
@@ -20,7 +21,8 @@ export async function sendEmail(env,{to,subject,html,text}){
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM.trim(),to:[to],subject,html,text})})
  if(!response.ok)throw Object.assign(new Error('O provedor de e-mail recusou o envio.'),{code:'EMAIL_PROVIDER_'+response.status})
  const result=await response.json().catch(()=>({}))
- return{provider,messageId:result.id||null}
+ if(!result.id)throw Object.assign(new Error('O Resend não confirmou o envio.'),{code:'EMAIL_PROVIDER_NO_ID'})
+ return{provider,messageId:result.id}
 }
 const siteOrigin=env=>String(env.EMAIL_ASSET_ORIGIN||'https://treino.rvfisiologista.com.br').replace(/\/$/,'')
 function layout(env,{preheader,title,body}){

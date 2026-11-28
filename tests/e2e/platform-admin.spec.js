@@ -1,6 +1,6 @@
 // UI contracts with fixture APIs; connected D1/R2 journeys are verified separately.
 const{test,expect}=require('@playwright/test')
-async function setup(page,{support=false}={}){
+async function setup(page,{support=false,emailDelivery=true}={}){
  const calls=[],document={title:'Dia 01',description:'Descrição',objective:'Objetivo',instructions:'Orientações',materials:[],warnings:[],durationLabel:'',order:1,mediaId:null,coverId:null,editorialReviewed:false}
  await page.route('**/api/**',route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname,method=request.method();calls.push({path,method,body:method==='POST'||method==='PUT'?request.postDataJSON():null})
@@ -10,6 +10,8 @@ async function setup(page,{support=false}={}){
   if(path==='/api/admin/metrics')return json({ok:true,totals:{students:2,blocked:0,activeEnrollments:1,expiredEnrollments:0,newStudents:2,activeStudents:1,lessonsStarted:3,lessonsCompleted:1,averageProgress:2,completionRate:0,averageActivitySeconds:21,pendingSupport:0},activity:[],lessons:[],orders:[],definitions:{activity:'Atividade de fixture',period:'Período de fixture',notCompleted:'Sem conclusão'}})
   if(path==='/api/admin/students'&&method==='POST')return json({ok:false,message:'Já existe uma conta com esse e-mail.'},409)
   if(path==='/api/admin/students')return json({ok:true,students:[],total:0,page:1})
+  if(path==='/api/admin/students/pending')return json({ok:true,user:{id:'pending',name:'Aluna de validação',email:'pending@example.test',status:'active'},emailDelivery,profile:{phone:''},roles:['student'],courses:[],enrollments:[],progress:[],activity:{seconds:0},notes:[],history:[],events:[]})
+  if(path==='/api/admin/identity-tokens'&&method==='POST')return json({ok:true,delivery:'email',message:'Convite enviado por e-mail.'})
   if(path==='/api/admin/orders')return json({ok:true,orders:[],message:'Gateway não homologado.'})
   if(path==='/api/admin/content')return json({ok:true,course:{revision:1,draft:{title:'RV 30',description:'',priceCents:49900,accessDurationDays:365}},lessons:[{day:1,revision:1,draft:document,published:null}]})
   if(path==='/api/admin/media')return json({ok:true,media:[]})
@@ -33,7 +35,22 @@ test('Administração: indicadores do contrato, período e navegação mobile po
 test('Administração: criação usa o servidor e apresenta conflito sem anunciar sucesso',async({page})=>{
  const calls=await setup(page);await page.goto('/admin?view=students');await page.getByRole('button',{name:'Cadastrar novo aluno',exact:true}).click()
  const dialog=page.locator('[data-student-create]');await dialog.getByLabel('Nome completo',{exact:true}).fill('Conta de fixture');await dialog.getByLabel('E-mail',{exact:true}).fill('fixture@example.test');await dialog.locator('[data-course-option=mobilidade] input[type=checkbox]').check();await dialog.getByLabel('Validade da matrícula em Mobilidade').selectOption('90');await dialog.getByRole('button',{name:'Cadastrar aluno',exact:true}).click();await expect(dialog.getByRole('status').filter({hasText:'Já existe uma conta'})).toBeVisible()
- const posts=calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST');expect(posts).toHaveLength(1);expect(posts[0].body.courses).toEqual([{id:'mobilidade',days:90}]);expect(JSON.stringify(posts[0].body)).not.toMatch(/password/i)
+ const posts=calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST');expect(posts).toHaveLength(1);expect(posts[0].body.courses).toEqual([{id:'mobilidade',days:90}]);expect(posts[0].body.sendInvite).toBe(true);expect(JSON.stringify(posts[0].body)).not.toMatch(/password/i)
+})
+test('Administração: enviar convite fica junto de gerar convite e usa o perfil existente',async({page})=>{
+ const calls=await setup(page);await page.goto('/admin?view=students&id=pending')
+ const section=page.getByRole('heading',{name:'Acesso seguro',exact:true}).locator('..')
+ const actions=section.getByRole('button',{name:'Gerar convite de ativação',exact:true}).locator('..')
+ await actions.getByRole('button',{name:'Enviar convite por e-mail',exact:true}).click()
+ await expect(section.getByRole('status').filter({hasText:'Convite enviado por e-mail.'})).toBeVisible()
+ expect(calls.filter(x=>x.path==='/api/admin/identity-tokens').map(x=>x.body)).toEqual([{userId:'pending',purpose:'invitation',delivery:'email'}])
+ expect(calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST')).toHaveLength(0)
+})
+test('Administração: envio indisponível mantém o convite privado acessível',async({page})=>{
+ await setup(page,{emailDelivery:false});await page.goto('/admin?view=students&id=pending')
+ const section=page.getByRole('heading',{name:'Acesso seguro',exact:true}).locator('..')
+ await expect(section.getByRole('button',{name:'Enviar convite por e-mail',exact:true})).toBeDisabled()
+ await expect(section.getByRole('button',{name:'Gerar convite de ativação',exact:true})).toBeEnabled()
 })
 test('Administração: página curta mantém o conteúdo junto ao menu no mobile',async({page})=>{
  await setup(page);await page.setViewportSize({width:390,height:844});await page.goto('/admin?view=orders');await expect(page.getByRole('heading',{name:'Pedidos e pagamentos',exact:true})).toBeVisible()
