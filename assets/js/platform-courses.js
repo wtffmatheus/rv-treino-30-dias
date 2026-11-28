@@ -16,7 +16,8 @@
 
   // Formulário "Novo aluno" com escolha de cursos e duração individual.
   async function createStudentForm(onDone) {
-    const { el, field, status, request, pill } = U(), list = await courses()
+    const { el, field, status, form: buildForm, request, pill } = U(), list = await courses()
+    const account = window.RVApi.account(), content = el('div')
     const form = el('form', null, 'platform-form student-create'); form.dataset.studentCreate = ''
     const name = field('Nome completo', 'name', '', 'text', { required: true, maxLength: 120 }), email = field('E-mail', 'email', '', 'email', { required: true, maxLength: 254 }), phone = field('Telefone (opcional)', 'phone', '', 'tel', { maxLength: 40 })
     name.input.autocomplete = 'off'; email.input.autocomplete = 'off'
@@ -34,22 +35,45 @@
     }
     const invite = field('Enviar convite de ativação por e-mail (o aluno define a própria senha)', 'invite', true, 'checkbox')
     const feedback = status(), submit = el('button', 'Cadastrar aluno', 'button button--primary'); submit.type = 'submit'
+    const confirmation = el('section', null, 'student-reauth')
+    confirmation.dataset.studentReauth = ''
+    confirmation.hidden = true
+    const password = field('Senha da conta de administrador', 'password', '', 'password', { required: true, maxLength: 128 })
+    password.input.autocomplete = 'current-password'
+    const renew = buildForm('Confirmar sessão', [password], 'Confirmar senha', async ({ password: value }) => {
+      password.input.value = ''
+      const result = await request('/api/auth/login', { method: 'POST', body: { email: account.email, password: value } })
+      if (!result.isAdmin || result.user?.id !== account.id) throw Error('A sessão não corresponde à conta administrativa que abriu este cadastro.')
+      confirmation.hidden = true
+      feedback.textContent = 'Sessão confirmada. Clique em Cadastrar aluno para concluir.'
+      submit.disabled = false
+      submit.focus()
+    })
+    renew.method = 'post'
+    confirmation.append(renew)
+    content.append(form, confirmation)
     form.append(el('h3', 'Novo aluno'), name.wrapper, email.wrapper, phone.wrapper, picker, invite.wrapper, el('p', 'Nenhuma senha é criada ou exibida para a equipe.', 'platform-hint'), submit, feedback)
     form.addEventListener('submit', async event => {
-      event.preventDefault(); if (!form.reportValidity()) return
+      event.preventDefault(); if (submit.disabled || !form.reportValidity()) return
       const chosen = [...form.querySelectorAll('input[name=course]:checked')].map(x => ({ id: x.value, days: Number(form.querySelector('[name="days-' + x.value + '"]').value) }))
       submit.disabled = true; submit.setAttribute('aria-busy', 'true'); feedback.textContent = 'Cadastrando…'
       try {
         const result = await window.RVApi.request('/api/admin/students', { method: 'POST', body: { name: name.input.value, email: email.input.value, phone: phone.input.value, courses: chosen, sendInvite: invite.input.checked } })
         if (!result.ok) {
+          if (['REAUTH_REQUIRED', 'SESSION_INVALID', 'AUTH_REQUIRED'].includes(result.code) && account?.email) {
+            feedback.textContent = 'Confirme sua sessão abaixo. Os dados do aluno foram mantidos.'
+            confirmation.hidden = false
+            password.input.focus()
+            return
+          }
           feedback.textContent = result.message
           if (result.code === 'EMAIL_EXISTS' && result.existingId) { const open = el('button', 'Abrir cadastro existente', 'button button--secondary'); open.type = 'button'; open.addEventListener('click', () => onDone(result.existingId)); feedback.append(' ', open) }
           return
         }
         feedback.textContent = result.message; await onDone(result.id, result.message)
-      } finally { submit.disabled = false; submit.removeAttribute('aria-busy') }
+      } finally { submit.disabled = !confirmation.hidden; submit.removeAttribute('aria-busy') }
     })
-    return form
+    return content
   }
 
   // Matrículas de um aluno, uma linha por curso.

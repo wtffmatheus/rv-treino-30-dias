@@ -1,14 +1,22 @@
 // UI contracts with fixture APIs; connected D1/R2 journeys are verified separately.
 const{test,expect}=require('@playwright/test')
-async function setup(page,{support=false,emailDelivery=true}={}){
+async function setup(page,{support=false,emailDelivery=true,reauthenticate=false}={}){
  const calls=[],document={title:'Dia 01',description:'Descrição',objective:'Objetivo',instructions:'Orientações',materials:[],warnings:[],durationLabel:'',order:1,mediaId:null,coverId:null,editorialReviewed:false}
+ let fresh=!reauthenticate
  await page.route('**/api/**',route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname,method=request.method();calls.push({path,method,body:method==='POST'||method==='PUT'?request.postDataJSON():null})
   const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
   if(path==='/api/config')return json({ok:true,configured:true,qaOnly:true,platformMode:true,platformIdentity:true,platformAdmin:true,salesEnabled:false})
-  if(path==='/api/account')return json({ok:true,isAdmin:!support,account:{id:'admin',name:'Conta de fixture',roles:support?['student']:['admin'],entitlements:[],testAccount:true}})
+  if(path==='/api/account')return json({ok:true,isAdmin:!support,account:{id:'admin',email:'admin@example.test',name:'Conta de fixture',roles:support?['student']:['admin'],entitlements:[],testAccount:true}})
   if(path==='/api/admin/metrics')return json({ok:true,totals:{students:2,blocked:0,activeEnrollments:1,expiredEnrollments:0,newStudents:2,activeStudents:1,lessonsStarted:3,lessonsCompleted:1,averageProgress:2,completionRate:0,averageActivitySeconds:21,pendingSupport:0},activity:[],lessons:[],orders:[],definitions:{activity:'Atividade de fixture',period:'Período de fixture',notCompleted:'Sem conclusão'}})
-  if(path==='/api/admin/students'&&method==='POST')return json({ok:false,message:'Já existe uma conta com esse e-mail.'},409)
+  if(reauthenticate&&path==='/api/auth/login'&&method==='POST'){
+   fresh=request.postDataJSON().password==='RuntimeFixturePassword123'
+   return fresh?json({ok:true,isAdmin:true,user:{id:'admin'}}):json({ok:false,code:'LOGIN_FAILED',message:'E-mail ou senha inválidos.'},401)
+  }
+  if(path==='/api/admin/students'&&method==='POST'){
+   if(reauthenticate)return fresh?json({ok:true,id:'pending',message:'Aluno criado. Convite enviado.'},201):json({ok:false,code:'REAUTH_REQUIRED',message:'Entre novamente no painel para confirmar esta alteração.'},403)
+   return json({ok:false,message:'Já existe uma conta com esse e-mail.'},409)
+  }
   if(path==='/api/admin/students')return json({ok:true,students:[{id:'pending',name:'Aluna de validação',status:'active',completed:0},{id:'active',name:'Aluno ativo',status:'active',verified_at:1,completed:0},{id:'blocked',name:'Aluno bloqueado',status:'blocked',completed:0}],total:3,page:1})
   if(path==='/api/admin/students/pending')return json({ok:true,user:{id:'pending',name:'Aluna de validação',email:'pending@example.test',status:'active'},emailDelivery,profile:{phone:''},roles:['student'],courses:[],enrollments:[],progress:[],activity:{seconds:0},notes:[],history:[],events:[]})
   if(path==='/api/admin/identity-tokens'&&method==='POST')return json({ok:true,delivery:'email',message:'Convite enviado por e-mail.'})
@@ -36,6 +44,37 @@ test('Administração: criação usa o servidor e apresenta conflito sem anuncia
  const calls=await setup(page);await page.goto('/admin?view=students');await page.getByRole('button',{name:'Cadastrar novo aluno',exact:true}).click()
  const dialog=page.locator('[data-student-create]');await dialog.getByLabel('Nome completo',{exact:true}).fill('Conta de fixture');await dialog.getByLabel('E-mail',{exact:true}).fill('fixture@example.test');await dialog.locator('[data-course-option=mobilidade] input[type=checkbox]').check();await dialog.getByLabel('Validade da matrícula em Mobilidade').selectOption('90');await dialog.getByRole('button',{name:'Cadastrar aluno',exact:true}).click();await expect(dialog.getByRole('status').filter({hasText:'Já existe uma conta'})).toBeVisible()
  const posts=calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST');expect(posts).toHaveLength(1);expect(posts[0].body.courses).toEqual([{id:'mobilidade',days:90}]);expect(posts[0].body.sendInvite).toBe(true);expect(JSON.stringify(posts[0].body)).not.toMatch(/password/i)
+})
+test('Administração: confirma a sessão mantendo os dados do cadastro',async({page})=>{
+ const calls=await setup(page,{reauthenticate:true});await page.goto('/admin?view=students');await page.getByRole('button',{name:'Cadastrar novo aluno',exact:true}).click()
+ const registration=page.locator('[data-student-create]'),submit=registration.getByRole('button',{name:'Cadastrar aluno',exact:true})
+ await registration.getByLabel('Nome completo').fill('Aluna de validação')
+ await registration.getByLabel('E-mail',{exact:true}).fill('pending@example.test')
+ await registration.locator('[data-course-option=rv30] input[type=checkbox]').check()
+ await registration.getByLabel('Validade da matrícula em RV Treino 30 Dias').selectOption('90')
+ await submit.click()
+ const challenge=page.locator('[data-student-reauth]'),password=challenge.getByLabel('Senha da conta de administrador')
+ await expect(password).toBeFocused();await expect(submit).toBeDisabled()
+ if(process.env.RV_REAUTH_QA_CAPTURE){
+  for(const [width,height] of [[320,760],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1366,768],[1440,900],[1920,1080]]){
+   await page.setViewportSize({width,height});await password.scrollIntoViewIfNeeded()
+   expect(await challenge.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBeTruthy()
+   if([390,768,1366,1440,1920].includes(width))await page.screenshot({path:`output/qa-previews/reauth-cadastro/${width}x${height}.png`})
+  }
+ }
+ await password.fill('SenhaErradaFixture123');await password.press('Enter')
+ await expect(challenge.getByRole('status')).toHaveText('E-mail ou senha inválidos.')
+ await expect(password).toHaveValue('')
+ await password.fill('RuntimeFixturePassword123');await password.press('Enter')
+ await expect(challenge).toBeHidden()
+ await expect(submit).toBeFocused()
+ await expect(registration.getByLabel('Nome completo')).toHaveValue('Aluna de validação')
+ await expect(registration.getByLabel('Validade da matrícula em RV Treino 30 Dias')).toHaveValue('90')
+ const registrations=()=>calls.filter(x=>x.path==='/api/admin/students'&&x.method==='POST')
+ expect(registrations()).toHaveLength(1)
+ await submit.click()
+ await expect(page.getByRole('heading',{name:'Aluna de validação',exact:true})).toBeVisible()
+ expect(registrations().map(x=>x.body)).toEqual(Array(2).fill({name:'Aluna de validação',email:'pending@example.test',phone:'',courses:[{id:'rv30',days:90}],sendInvite:true}))
 })
 test('Administração: enviar convite fica junto de gerar convite e usa o perfil existente',async({page})=>{
  const calls=await setup(page);await page.goto('/admin?view=students&id=pending')
