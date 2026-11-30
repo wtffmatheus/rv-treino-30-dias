@@ -13,6 +13,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
 ;(async()=>{
  const {createPlatformHandler}=await import('../backend/platform/worker.mjs')
  const {hashPassword}=await import('../backend/qa/core.mjs')
+ const {linkedPayment}=await import('../backend/platform/mercado-pago.mjs')
  const mf=new Miniflare(convertV4MiniflareOptions({name:'payments-fixture',modules:true,script:'export default {fetch(){return new Response("fixture")}}',compatibilityDate:'2026-10-26',d1Databases:['QA_DB']}))
  try{
   const db=await mf.getD1Database('QA_DB'),outbox=[]
@@ -99,6 +100,12 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   assert.equal((await reconcile(id)).body.order.status,'pending')
   assert.equal((await call('/account',{cookie:student})).body.account.entitlements.length,0)
   merchant.preference_id=preference
+  const persistedOrder={id:order.id,seller_id:seller,buyer_id:buyer,currency:'BRL',amount_cents:50,preference_id:preference,created_at:start}
+  const paymentSettings={token:env.MP_TEST_ACCESS_TOKEN}
+  assert.deepEqual(await linkedPayment(paymentFetch,paymentSettings,persistedOrder,payment,id,now),{status:'paid',approvedAt:start})
+  payment.payment_type_id='ticket'
+  assert.equal(await linkedPayment(paymentFetch,paymentSettings,persistedOrder,payment,id,now),null)
+  payment.payment_type_id='account_money'
   assert.equal((await notify()).status,200)
   const paid=await call('/orders/'+order.id,{cookie:student})
   assert.equal(paid.body.order.status,'approved')

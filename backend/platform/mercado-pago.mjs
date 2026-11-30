@@ -2,6 +2,7 @@ import {fail} from './auth.mjs'
 
 const API='https://api.mercadopago.com'
 const PAYMENT_PAGE='https://www.mercadopago.com.br/checkout/v1/redirect'
+const TEST_PAYMENT_TYPES=new Set(['account_money','credit_card'])
 export const TEST_AMOUNT_CENTS=50
 export const numericId=value=>/^\d{1,18}$/.test(String(value??''))
 export const orderId=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value??''))
@@ -82,7 +83,7 @@ export const readPayment=(fetchImpl,settings,id)=>requestProvider(fetchImpl,sett
 export async function linkedPayment(fetchImpl,settings,order,payment,id,now){
  if(String(payment.id)!==id||String(payment.collector_id)!==order.seller_id||String(payment.payer?.id)!==order.buyer_id||
     payment.external_reference!==order.id||payment.currency_id!==order.currency||payment.transaction_amount!==order.amount_cents/100||
-    payment.order?.type!=='mercadopago'||!numericId(payment.order.id)||payment.payment_type_id!=='credit_card')return null
+    payment.order?.type!=='mercadopago'||!numericId(payment.order.id)||!TEST_PAYMENT_TYPES.has(payment.payment_type_id))return null
  const merchant=await requestProvider(fetchImpl,settings,API+'/merchant_orders/'+payment.order.id)
  if(String(merchant.id)!==String(payment.order.id)||String(merchant.collector?.id)!==order.seller_id||
     (merchant.payer?.id!=null&&String(merchant.payer.id)!==order.buyer_id)||merchant.external_reference!==order.id||
