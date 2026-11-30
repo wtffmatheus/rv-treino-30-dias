@@ -5,7 +5,7 @@ const { randomUUID } = require('node:crypto')
 const AMOUNT_CENTS = 1
 const CURRENCY = 'BRL'
 const PRODUCT_ID = 'rv30-cadastro-teste'
-const SANDBOX_HOSTS = new Set(['sandbox.mercadopago.com.br', 'sandbox.mercadopago.com'])
+const CHECKOUT_ORIGIN = 'https://www.mercadopago.com.br'
 const PREFERENCE_PATH = /^\/(?:ml[a-z]\/)?checkout\/(?:v1\/redirect|pay|start)\/?$/
 
 function fail(code, message) {
@@ -43,7 +43,7 @@ function validatePreference(preference, sellerId, reference) {
   const [item] = Array.isArray(preference.items) ? preference.items : []
   const id = typeof preference.id === 'string' ? preference.id : ''
   let checkout
-  try { checkout = new URL(preference.sandbox_init_point) } catch {}
+  try { checkout = new URL(preference.init_point) } catch {}
   if (!/^[A-Za-z0-9_-]{8,140}$/.test(id) ||
       String(preference.collector_id) !== sellerId ||
       preference.external_reference !== reference ||
@@ -51,7 +51,7 @@ function validatePreference(preference, sellerId, reference) {
       preference.items?.length !== 1 ||
       item?.id !== PRODUCT_ID || item?.currency_id !== CURRENCY ||
       item?.quantity !== 1 || Number(item?.unit_price) !== AMOUNT_CENTS / 100 ||
-      !checkout || checkout.protocol !== 'https:' || !SANDBOX_HOSTS.has(checkout.hostname) ||
+      !checkout || checkout.origin !== CHECKOUT_ORIGIN ||
       checkout.port || checkout.username || checkout.password || checkout.hash ||
       !PREFERENCE_PATH.test(checkout.pathname) || checkout.searchParams.size !== 1 ||
       checkout.searchParams.get('pref_id') !== id) {
@@ -82,6 +82,7 @@ async function createSandboxPreference({ env, now = Date.now(), fetchImpl = fetc
       expiration_date_to: expiresAt
     })
   })
+  // O Checkout Pro usa init_point mesmo quando a preferência pertence ao vendedor de teste.
   return { reference, amountCents: AMOUNT_CENTS, currency: CURRENCY, expiresAt, ...validatePreference(preference, sellerId, reference) }
 }
 

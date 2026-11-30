@@ -7,7 +7,7 @@ const env = {
   MERCADO_PAGO_TEST_SELLER_ID: '123456789'
 }
 const preferenceId = '123456789-5d40acd5-7a52-4000-99a9-cfd38036add5'
-const checkoutUrl = 'https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=' + preferenceId
+const checkoutUrl = 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=' + preferenceId
 const now = Date.parse('2026-11-28T20:00:00Z')
 const seller = { id: 123456789, site_id: 'MLB', tags: ['test_user'] }
 
@@ -23,8 +23,8 @@ function fixture({ account = seller, changePreference = value => value, http = 2
       collector_id: seller.id,
       external_reference: input.external_reference,
       items: input.items,
-      sandbox_init_point: checkoutUrl,
-      init_point: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=' + preferenceId
+      sandbox_init_point: checkoutUrl.replace('www.', 'sandbox.'),
+      init_point: checkoutUrl
     }), { status: http })
   }
   return { calls, fetchImpl }
@@ -64,13 +64,14 @@ function fixture({ account = seller, changePreference = value => value, http = 2
     value => ({ ...value, collector_id: 987654321 }),
     value => ({ ...value, external_reference: 'outro' }),
     value => ({ ...value, items: [{ ...value.items[0], unit_price: 0.02 }] }),
-    value => ({ ...value, sandbox_init_point: value.init_point }),
-    value => ({ ...value, sandbox_init_point: checkoutUrl.replace('mercadopago.com.br', 'mercadopago.com.br.example.net') }),
-    value => ({ ...value, sandbox_init_point: checkoutUrl + '&redirect=https://example.net' })
+    value => ({ ...value, live_mode: true }),
+    value => ({ ...value, init_point: value.sandbox_init_point }),
+    value => ({ ...value, init_point: checkoutUrl.replace('mercadopago.com.br', 'mercadopago.com.br.example.net') }),
+    value => ({ ...value, init_point: checkoutUrl + '&redirect=https://example.net' })
   ]) {
     await assert.rejects(() => createSandboxPreference({ env, now, fetchImpl: fixture({ changePreference }).fetchImpl }), { code: 'MP_TEST_PREFERENCE_INVALID' })
   }
   const refusal = fixture({ http: 400, changePreference: () => ({ message: env.MERCADO_PAGO_TEST_ACCESS_TOKEN }) })
   await assert.rejects(() => createSandboxPreference({ env, now, fetchImpl: refusal.fetchImpl }), err => err.code === 'MP_TEST_PROVIDER_ERROR' && !err.message.includes(env.MERCADO_PAGO_TEST_ACCESS_TOKEN))
-  console.log('Mercado Pago: valor fixo de um centavo, vendedor de teste, vínculo da preferência e destino exclusivo do sandbox validados com fixtures.')
+  console.log('Mercado Pago: valor fixo de um centavo, vendedor de teste, vínculo da preferência e destino oficial do checkout de teste validados com fixtures.')
 })().catch(error => { console.error(error); process.exitCode = 1 })
