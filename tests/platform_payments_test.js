@@ -36,7 +36,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
     return Response.json({id:'email-fixture'})
    }
    assert.equal(options.headers.Authorization,'Bearer '+env.MP_TEST_ACCESS_TOKEN)
-   if(url==='https://api.mercadolibre.com/users/me')return Response.json({id:seller,site_id:'MLB',tags:['test_user']})
+   if(url==='https://api.mercadopago.com/users/me')return Response.json({id:seller,site_id:'MLB',tags:['test_user']})
    if(url==='https://api.mercadopago.com/checkout/preferences'){
     creates++;draft=JSON.parse(options.body)
     return Response.json({id:preference,collector_id:seller,external_reference:draft.external_reference,items:draft.items,init_point:'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id='+preference},{status:201})

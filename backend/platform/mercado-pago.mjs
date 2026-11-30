@@ -21,9 +21,14 @@ export function testPaymentSettings(env){
 }
 
 async function requestProvider(fetchImpl,settings,url,options={}){
+ const operation=new URL(url).pathname.replace(/\/\d+$/,'/:id')
  let response
  try{response=await fetchImpl(url,{...options,headers:{Authorization:'Bearer '+settings.token,...options.headers},redirect:'error',signal:AbortSignal.timeout(6500)})}
- catch{fail(502,'PAYMENT_PROVIDER_UNAVAILABLE','O Mercado Pago está indisponível. Tente novamente.')}
+ catch(error){
+  console.warn('mercado_pago_request_failed',operation,error?.name==='TimeoutError'?'timeout':'network')
+  fail(502,'PAYMENT_PROVIDER_UNAVAILABLE','O Mercado Pago está indisponível. Tente novamente.')
+ }
+ if(!response.ok)console.warn('mercado_pago_response_failed',operation,response.status)
  const body=response.ok?await response.json().catch(()=>null):null
  if(!body||typeof body!=='object')fail(502,'PAYMENT_PROVIDER_UNAVAILABLE','O Mercado Pago não confirmou a solicitação. Tente novamente.')
  return body
@@ -34,7 +39,7 @@ export function checkoutUrl(preferenceId){
 }
 
 export async function createTestPreference(fetchImpl,settings,order){
- const seller=await requestProvider(fetchImpl,settings,'https://api.mercadolibre.com/users/me')
+ const seller=await requestProvider(fetchImpl,settings,API+'/users/me')
  if(!testSeller(seller,settings.seller))fail(503,'PAYMENT_TEST_ACCOUNT_REQUIRED','A credencial não pertence ao vendedor de teste.')
  const callback=settings.origin+'/pagamento/sucesso?pedido='+order.id
  const data=await requestProvider(fetchImpl,settings,API+'/checkout/preferences',{method:'POST',

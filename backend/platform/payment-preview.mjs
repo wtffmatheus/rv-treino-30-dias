@@ -6,6 +6,8 @@ const pages=new Map([
  ['/checkout/rv30', '/checkout.html'],
  ['/pagamento/sucesso', '/pagamento-confirmado.html'],
  ['/meus-cursos', '/aluno.html'],
+ ['/privacidade', '/privacidade.html'],
+ ['/termos', '/termos.html'],
  ['/curso/rv30', '/area.html']
 ])
 
@@ -17,7 +19,7 @@ export default {
   if(!['GET','HEAD'].includes(request.method))return new Response('Método não permitido.',{status:405})
   const asset=pages.get(url.pathname)
   if(asset)url.pathname=asset
-  else if(!url.pathname.startsWith('/assets/'))return new Response('Página não encontrada.',{status:404})
+  else if(!/^\/(assets|public)\//.test(url.pathname))return new Response('Página não encontrada.',{status:404})
   const result=await env.ASSETS.fetch(new Request(url,request))
   const headers=new Headers(result.headers)
   headers.set('Referrer-Policy','no-referrer')
