@@ -62,3 +62,33 @@ test('Identidade: logout continua disponível enquanto o histórico está carreg
   await expect(page.locator('[data-login-form]')).toBeVisible();expect(authenticated).toBe(false)
  }finally{release?.()}
 })
+
+test('Cadastro comercial pede a senha apenas na confirmação por e-mail',async({page})=>{
+ const requests=[]
+ await page.route('**/api/**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname
+  const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
+  if(path==='/api/config')return json({ok:true,configured:true,platformMode:true,platformIdentity:true,registrationEnabled:true,salesEnabled:false})
+  if(path==='/api/auth/signup'||path==='/api/auth/accept'){
+   requests.push({path,body:req.postDataJSON()})
+   return json({ok:true,message:'Confira seu e-mail para confirmar a conta.'},path.endsWith('/signup')?202:200)
+  }
+  return json({ok:false,code:'AUTH_REQUIRED'},401)
+ })
+ await page.goto('/entrar')
+ await page.getByText('Criar minha conta',{exact:true}).click()
+ const signup=page.locator('[data-signup-form]')
+ await expect(signup.locator('[name=password]')).toBeHidden()
+ await signup.getByLabel('Nome completo').fill('Cliente de Fixture')
+ await signup.getByLabel('E-mail da nova conta').fill('cliente@example.test')
+ await signup.getByRole('button',{name:'Enviar link de confirmação'}).click()
+ await expect(signup.getByRole('status')).toContainText('Confira seu e-mail')
+ expect(requests[0]).toEqual({path:'/api/auth/signup',body:{name:'Cliente de Fixture',email:'cliente@example.test'}})
+ await page.goto('/entrar#token='+'e'.repeat(64)+'&type=registration')
+ await expect(page.getByRole('heading',{name:'Ativar meu acesso'})).toBeVisible()
+ expect(requests).toHaveLength(1)
+ await page.getByLabel('Nova senha',{exact:true}).fill('SenhaDeFixture1234')
+ await page.locator('[data-verify-form] button').click()
+ await expect(page).toHaveURL(/[?]senha=definida&next=%2Fcheckout%2Frv30$/)
+ expect(requests[1].body.purpose).toBe('registration')
+})

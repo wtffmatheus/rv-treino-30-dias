@@ -103,3 +103,18 @@ ${emailButton(link,'Acessar minhas aulas')}
  return{subject,html:layout(env,{preheader:'Seu acesso às aulas está liberado.',title:subject,body}),
   text:[subject,greeting,intro,detail,link,'A gente se vê nos treinos!\nEquipe RV Fisiologia'].join('\n\n')}
 }
+
+export function registrationEmail(env,{name,link}){
+ const first=String(name||'').trim().split(/\s+/)[0]
+ const greeting=first?'Olá, '+first+'!':'Olá!'
+ const subject='Confirme sua conta no RV Treino 30 Dias'
+ const message='Confirme seu e-mail e escolha sua senha para entrar no RV Treino 30 Dias.'
+ const expiry='Este link vale por 30 minutos. Se você não solicitou o cadastro, ignore esta mensagem.'
+ const body=`<h1 style="margin:12px 0 16px;font-size:26px;color:#fff">${subject}</h1>
+<p style="font-size:16px;color:#f3f8fc">${escape(greeting)}</p>
+<p style="font-size:16px;line-height:1.6">${message}</p>
+${emailButton(link,'Confirmar meu e-mail')}
+<p style="font-size:14px;line-height:1.6;color:#b7d0d5">${expiry}</p>`
+ return{subject,html:layout(env,{preheader:'Confirme seu endereço para concluir o cadastro.',title:subject,body}),
+  text:[subject,greeting,message,link,expiry].join('\n\n')}
+}

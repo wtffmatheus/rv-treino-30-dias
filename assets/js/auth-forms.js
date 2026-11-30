@@ -194,15 +194,25 @@
   if(window.RVApi.platformIdentity){
     window.addEventListener('hashchange',()=>{
       const incoming=new URLSearchParams(location.hash.slice(1))
-      if(incoming.has('token') && ['recovery','invitation'].includes(incoming.get('type'))) location.reload()
+      if(incoming.has('token') && ['recovery','invitation','registration'].includes(incoming.get('type'))) location.reload()
     })
-    panel.querySelectorAll('[data-signup-form]').forEach(form=>form.closest('details').hidden=true)
+    const signup=panel.querySelector('[data-signup-form]')
+    const signupDetails=signup.closest('details')
+    signupDetails.hidden=!window.RVApi.registrationEnabled
+    if(window.RVApi.registrationEnabled){
+      const password=signup.elements.password
+      password.required=false;password.closest('label').hidden=true
+      signup.querySelector('[data-signup-note]').textContent='Enviaremos um link para confirmar seu e-mail e definir a senha.'
+      signup.querySelector('[type=submit]').textContent='Enviar link de confirmação'
+      bind('[data-signup-form]','/api/auth/signup',data=>({name:data.get('name'),email:data.get('email')}))
+    }
     const outcome=new URLSearchParams(location.search).get('senha')
     if(message&&outcome)message.classList.add('login-notice')
     if(message&&!outcome)message.textContent='Entre com o e-mail e a senha da sua conta.'
     setupRecovery(window.RVApi.recoveryMode==='email_code')
     const fragment=new URLSearchParams(location.hash.slice(1)),token=fragment.get('token'),type=fragment.get('type')
-    if(token&&['invitation','recovery'].includes(type)){
+    if(token&&['invitation','recovery','registration'].includes(type)){
+      signupDetails.hidden=true
       history.replaceState({},'',location.pathname+location.search)
       const heading=document.getElementById('login-title')
       if(heading)heading.textContent=type==='recovery'?'Recuperar minha conta':'Ativar meu acesso'
@@ -212,7 +222,7 @@
       verification.hidden=false;verification.querySelector('[data-verify-title]').textContent=type==='recovery'?'Definir nova senha':'Ativar meu acesso'
       verification.querySelector('[data-verify-title]').hidden=Boolean(heading)
       password.closest('label').hidden=false;password.required=true
-      bind('[data-verify-form]','/api/auth/accept',data=>({token,password:data.get('password')}),()=>{location.href='/entrar?senha=definida'})
+      bind('[data-verify-form]','/api/auth/accept',data=>({token,password:data.get('password'),...(type==='registration'?{purpose:'registration'}:{})}),()=>{location.href=type==='registration'?'/entrar?senha=definida&next=%2Fcheckout%2Frv30':'/entrar?senha=definida'})
     }
     return
   }

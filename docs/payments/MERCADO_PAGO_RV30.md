@@ -1,8 +1,9 @@
 # Mercado Pago — decisão e critérios de homologação
 
 Decisão do proprietário em 08/11/2026: usar Mercado Pago. Substitui a escolha
-anterior de Asaas e Stone para novas compras. Preço aprovado: R$ 399,00;
-acesso por 365 dias desde a confirmação do pagamento, com encerramento automático.
+anterior de Asaas e Stone para novas compras. O preço vigente é **R$ 499,00**,
+em pagamento único, conforme a [atualização de 21/11](../design/DESIGN_RV30.md).
+O acesso dura 365 dias desde a confirmação do pagamento.
 Reembolso ou contestação confirmados removem o acesso.
 
 Estado: aplicação **RV Treino 30 Dias** criada no Mercado Pago com Checkout Pro
@@ -12,6 +13,15 @@ mínimo de R$ 0,50. A aprovação foi conferida na API pela referência e pelas 
 vendedora e compradora de teste. As vendas públicas seguem fechadas.
 Os adaptadores legados Asaas/Stone e seus testes ficam preservados como histórico;
 não atendem a API D1 atual nem comprovam integração com Mercado Pago.
+
+## Cadastro comercial em homologação
+
+A prévia de cadastro usa o Worker e o D1 separados definidos em
+`wrangler.registration-preview.jsonc`. A conta comercial surge após a confirmação
+por e-mail e a escolha de senha. O cadastro não concede matrícula. Na prévia,
+o envio é limitado ao endereço próprio de validação, configurado como segredo.
+A ativação do cadastro no domínio oficial depende da configuração de produção e
+da integração entre identidade comercial, checkout e entrega.
 
 ## Checkout e matrícula em homologação
 

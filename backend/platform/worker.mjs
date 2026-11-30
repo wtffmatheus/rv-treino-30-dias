@@ -10,12 +10,13 @@ import {supportList,supportRead,supportCreate,supportReply} from './support.mjs'
 import {readPlatformBody} from './admin-common.mjs'
 import {requestRecovery,verifyRecovery} from './recovery.mjs'
 import {emailProvider} from './email.mjs'
+import {acceptRegistration,registrationOrigin,requestRegistration} from './registration.mjs'
 import {testPaymentSettings,TEST_AMOUNT_CENTS} from './mercado-pago.mjs'
 import {isTestBuyer,paymentNotification,paymentOrderRoute,retryPaymentWelcome} from './payment-orders.mjs'
 import {studentCourses,studentCourse,lessonMedia,lessonCover,courseCover,lessonProgress} from './courses.mjs'
 const response=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow',...headers}})
 // Resolve the clock per request; tests may inject an explicit clock.
-export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch}={}){
+export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,registrationFetch=fetch}={}){
  return{async fetch(request,env,ctx){
   try{
    requireSetup(env)
@@ -27,15 +28,21 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch}={}
    if(path==='/api/config'&&request.method==='GET'){
     await db.prepare('select count(*) as n from identity_metadata').first()
     const product=administration?(await publishedContent(env)).course:{title:'RV 30',priceCents:49900,currency:'BRL',accessDurationDays:365}
-    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled:false,registrationEnabled:false,...(paymentSettings?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
+    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled:false,registrationEnabled:!!registrationOrigin(env),...(paymentSettings?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
    }
    if(path==='/api/auth/login'&&request.method==='POST'){
     const result=await login(request,env,await readQaBody(request),time)
     return response({ok:true,user:result.user,roles:result.roles,isAdmin:result.roles.includes('admin'),testAccount:result.testAccount},200,{'Set-Cookie':sessionCookie(result.token,3600)})
    }
+   if(path==='/api/auth/signup'&&request.method==='POST'){
+    if(!registrationOrigin(env))fail(503,'PUBLIC_AUTH_PENDING','O cadastro público ainda está em preparação.')
+    return response(await requestRegistration(request,env,await readPlatformBody(request),time,ctx,registrationFetch),202)
+   }
    if(path==='/api/auth/accept'&&request.method==='POST'){
     await rateLimit(env,'accept-ip:'+String(request.headers.get('CF-Connecting-IP')||'shared'),60,time)
-    return response(await acceptIdentityToken(env,await readQaBody(request),time),200,{'Set-Cookie':sessionCookie('',0)})
+    const input=await readQaBody(request)
+    const result=input.purpose==='registration'?await acceptRegistration(request,env,input,time):await acceptIdentityToken(env,input,time)
+    return response(result,200,{'Set-Cookie':sessionCookie('',0)})
    }
    if(path==='/api/auth/recovery/request'&&request.method==='POST')return response(await requestRecovery(request,env,await readQaBody(request),time,ctx))
    if(path==='/api/auth/recovery/verify'&&request.method==='POST')return response(await verifyRecovery(request,env,await readQaBody(request),time))
