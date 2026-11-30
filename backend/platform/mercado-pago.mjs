@@ -23,7 +23,7 @@ export function testPaymentSettings(env){
 async function requestProvider(fetchImpl,settings,url,options={}){
  const operation=new URL(url).pathname.replace(/\/\d+$/,'/:id')
  let response
- try{response=await fetchImpl(url,{...options,headers:{Authorization:'Bearer '+settings.token,...options.headers},redirect:'error',signal:AbortSignal.timeout(6500)})}
+ try{response=await fetchImpl(url,{...options,headers:{Authorization:'Bearer '+settings.token,...options.headers},redirect:'manual',signal:AbortSignal.timeout(6500)})}
  catch(error){
   console.warn('mercado_pago_request_failed',operation,error?.name==='TimeoutError'?'timeout':'network')
   fail(502,'PAYMENT_PROVIDER_UNAVAILABLE','O Mercado Pago está indisponível. Tente novamente.')

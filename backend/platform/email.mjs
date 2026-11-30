@@ -20,7 +20,7 @@ export async function sendEmail(env,{to,subject,html,text,idempotencyKey},flow,f
   const result=await env.EMAIL.send({to,from:env.EMAIL_FROM.trim(),subject,html,text})
   return{provider,messageId:result?.messageId||null}
  }
- const response=await fetchImpl('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},signal:AbortSignal.timeout(8000),body:JSON.stringify({from:env.EMAIL_FROM.trim(),to:[to],subject,html,text})})
+ const response=await fetchImpl('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},redirect:'manual',signal:AbortSignal.timeout(8000),body:JSON.stringify({from:env.EMAIL_FROM.trim(),to:[to],subject,html,text})})
  if(!response.ok)throw Object.assign(new Error('O provedor de e-mail recusou o envio.'),{code:'EMAIL_PROVIDER_'+response.status})
  const result=await response.json().catch(()=>({}))
  if(!result.id)throw Object.assign(new Error('O Resend não confirmou o envio.'),{code:'EMAIL_PROVIDER_NO_ID'})

@@ -36,6 +36,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
     return Response.json({id:'email-fixture'})
    }
    assert.equal(options.headers.Authorization,'Bearer '+env.MP_TEST_ACCESS_TOKEN)
+   assert.equal(options.redirect,'manual','Workers rejeita redirect:error; respostas 3xx devem falhar fechadas.')
    if(url==='https://api.mercadopago.com/users/me')return Response.json({id:seller,site_id:'MLB',tags:['test_user']})
    if(url==='https://api.mercadopago.com/checkout/preferences'){
     creates++;draft=JSON.parse(options.body)
