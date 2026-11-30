@@ -30,20 +30,35 @@
       setupError.hidden = false
       setupError.textContent = 'Inscrições em preparação. A compra será disponibilizada após a validação do pagamento e das aulas.'
     }
-    if (!window.RVApi.configured || !window.RVApi.salesEnabled || !course) return
+    const testAmount = window.RVApi.testCheckoutAmountCents
+    const paymentTest = Boolean(testAmount && (!auth.isLoggedIn() || auth.account()?.paymentTestEligible))
+    if (!window.RVApi.configured || (!window.RVApi.salesEnabled && !paymentTest) || !course) return
+    const paymentLabel = paymentTest ? 'Pagar com Mercado Pago em teste' : 'Continuar para o pagamento'
+    if (paymentTest) {
+      document.querySelectorAll('[data-order-total]').forEach(el => {
+        el.textContent = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(testAmount / 100)
+      })
+      document.querySelectorAll('[data-order-daily], .order-daily-note').forEach(el => {
+        el.closest('p')?.setAttribute('hidden', '')
+      })
+      document.querySelector('.secure-note strong').textContent = 'Mercado Pago · ambiente de teste'
+      document.querySelector('.secure-note small').textContent = 'Use uma conta de comprador e um cartão de teste. Os dados do cartão ficam no Mercado Pago.'
+    }
     if (!auth.isLoggedIn()) {
-      setupError.textContent = 'Entre em sua conta antes de continuar com a inscrição.'
+      setupError.textContent = paymentTest ? 'Entre com a conta de validação para testar o pagamento.' : 'Entre em sua conta antes de continuar com a inscrição.'
       const link = document.createElement('a')
       link.href = '/entrar?next=/checkout/rv30'
-      link.textContent = 'Entrar ou criar minha conta'
+      link.textContent = paymentTest ? 'Entrar com minha conta de teste' : 'Entrar ou criar minha conta'
       link.className = 'button button--primary'
       setupError.append(document.createElement('br'), link)
       return
     }
     const button = document.createElement('button')
     button.type = 'button'; button.className = 'button button--primary'
-    button.textContent = 'Continuar para o pagamento'
-    setupError.textContent = `A inscrição será vinculada à conta ${auth.account().email}. O valor e as condições serão exibidos no checkout seguro.`
+    button.textContent = paymentLabel
+    setupError.textContent = paymentTest
+      ? 'Pagamento de homologação. Use o comprador e o cartão de teste do Mercado Pago.'
+      : `A inscrição será vinculada à conta ${auth.account().email}. O valor e as condições serão exibidos no checkout seguro.`
     setupError.append(document.createElement('br'), button)
     const idempotencyKey = crypto.randomUUID()
     button.addEventListener('click', async () => {
@@ -64,7 +79,7 @@
       note.textContent = result.message || 'Checkout indisponível. Nenhum acesso foi liberado.'
       setupError.append(note); button.disabled = false
       button.removeAttribute('aria-busy')
-      button.textContent = 'Continuar para o pagamento'
+      button.textContent = paymentLabel
     })
     return
   }

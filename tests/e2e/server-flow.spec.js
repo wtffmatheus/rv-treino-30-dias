@@ -30,10 +30,10 @@ async function mockApi(page, options = {}) {
     try { body = request.postDataJSON() } catch {}
     calls.push({ path: url.pathname, search: url.search, method: request.method(), body, headers: await request.allHeaders() })
     const json = (value, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(value) })
-    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
+    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
     if (url.pathname === '/api/account') {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
-      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
+      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
     }
     if (url.pathname === '/api/auth/login') {
       state.authenticated = true
@@ -63,10 +63,14 @@ async function mockApi(page, options = {}) {
     }
     if (url.pathname === `/api/orders/${ORDER}`) {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
-      return json({ ok: true, order: { id: ORDER, courseId: 'rv30', status: state.orderStatus, amountCents: 49900, currency: 'BRL', environment: 'test' } })
+      return json({ ok: true, order: { id: ORDER, courseId: 'rv30', status: state.orderStatus, amountCents: state.testCheckout ? 50 : 49900, currency: 'BRL', environment: 'test', test: state.testCheckout === true } })
+    }
+    if (url.pathname === `/api/orders/${ORDER}/reconcile` && request.method() === 'POST') {
+      const approved = state.testCheckout && state.paymentTestEligible && body?.paymentId === '1234567'
+      return json({ ok: true, order: { id: ORDER, status: approved ? 'approved' : 'pending', test: true, accessGranted: approved } })
     }
     if (url.pathname === '/api/orders' && request.method() === 'POST') {
-      if (!state.authenticated || !state.salesEnabled) return json({ ok: false, message: 'As inscrições ainda não estão disponíveis.' }, 503)
+      if (!state.authenticated || (!state.salesEnabled && !(state.testCheckout && state.paymentTestEligible))) return json({ ok: false, message: 'As inscrições ainda não estão disponíveis.' }, 503)
       return json({ ok: true, order: { id: ORDER, courseId: 'rv30', status: 'pending', amountCents: state.priceCents, currency: 'BRL', checkoutUrl: state.checkoutUrl === undefined ? `/api/orders/${ORDER}/checkout` : state.checkoutUrl } })
     }
     if (url.pathname === `/api/orders/${ORDER}/checkout`) {
@@ -404,3 +408,24 @@ for (const type of ['email', 'recovery']) {
     await expect(page.locator('[data-verify-form]').getByRole('status')).toHaveText('Link inválido, expirado ou já utilizado.')
   })
 }
+
+test('Checkout de homologação usa R$ 0,50 e exige validação do servidor para a matrícula', async ({ page }) => {
+  const { state, calls } = await mockApi(page, {
+    authenticated: true, qaOnly: true, testCheckout: true, paymentTestEligible: false
+  })
+  await page.goto('/checkout/rv30')
+  await expect(page.getByRole('button', { name: 'Pagar com Mercado Pago em teste' })).toBeHidden()
+
+  state.paymentTestEligible = true
+  await page.reload()
+  await expect(page.locator('[data-order-total]').last()).toHaveText(/R\$\s*0,50/)
+  await page.getByRole('button', { name: 'Pagar com Mercado Pago em teste' }).click()
+  await expect(page).toHaveURL(new RegExp('/api/orders/' + ORDER + '/checkout$'))
+  expect(calls.find(call => call.path === '/api/orders')?.body).toEqual({ productId: 'rv30' })
+
+  await page.goto('/pagamento/sucesso?pedido=' + ORDER + '&status=approved&payment_id=123')
+  await expect(page.locator('h1')).toHaveText('Acompanhando sua inscrição.')
+  await page.goto('/pagamento/sucesso?pedido=' + ORDER + '&payment_id=1234567')
+  await expect(page.locator('h1')).toHaveText('Pagamento aprovado.')
+  await expect(page.locator('[data-confirm-copy]')).toContainText('365 dias')
+})

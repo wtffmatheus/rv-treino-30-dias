@@ -4,21 +4,23 @@
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 export function emailProvider(env,flow){
  // Explicit switch: only turned on after a real delivery was confirmed for the sender domain.
- const enabled=flow==='invitation'?(env.EMAIL_INVITATIONS_ENABLED??env.EMAIL_DELIVERY_ENABLED):env.EMAIL_DELIVERY_ENABLED
+ let enabled=env.EMAIL_DELIVERY_ENABLED
+ if(flow==='invitation')enabled=env.EMAIL_INVITATIONS_ENABLED??enabled
+ if(flow==='payment')enabled=env.MP_TEST_WELCOME_ENABLED
  if(enabled!=='true')return null
  if(typeof env.EMAIL_FROM!=='string'||!/<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(env.EMAIL_FROM.trim()))return null
  if(typeof env.RESEND_API_KEY==='string'&&env.RESEND_API_KEY.length>=20)return'resend'
  if(env.EMAIL&&typeof env.EMAIL.send==='function')return'cloudflare'
  return null
 }
-export async function sendEmail(env,{to,subject,html,text},flow){
+export async function sendEmail(env,{to,subject,html,text,idempotencyKey},flow,fetchImpl=fetch){
  const provider=emailProvider(env,flow)
  if(!provider)throw Object.assign(new Error('Envio de e-mail não configurado.'),{code:'EMAIL_NOT_CONFIGURED'})
  if(provider==='cloudflare'){
   const result=await env.EMAIL.send({to,from:env.EMAIL_FROM.trim(),subject,html,text})
   return{provider,messageId:result?.messageId||null}
  }
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM.trim(),to:[to],subject,html,text})})
+ const response=await fetchImpl('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},signal:AbortSignal.timeout(8000),body:JSON.stringify({from:env.EMAIL_FROM.trim(),to:[to],subject,html,text})})
  if(!response.ok)throw Object.assign(new Error('O provedor de e-mail recusou o envio.'),{code:'EMAIL_PROVIDER_'+response.status})
  const result=await response.json().catch(()=>({}))
  if(!result.id)throw Object.assign(new Error('O Resend não confirmou o envio.'),{code:'EMAIL_PROVIDER_NO_ID'})
@@ -85,4 +87,19 @@ ${emailButton(link,'Redefinir minha senha')}
 <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#b7d0d5">${expiry}</p>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#b7d0d5">Se você não solicitou a recuperação, ignore este e-mail.</p>`
  return{subject,html:layout(env,{preheader:'Escolha uma nova senha para entrar no RV30.',title:subject,body}),text:`${subject}\n\n${link}\n\n${expiry}\n\nSe você não solicitou a recuperação, ignore este e-mail.`}
+}
+
+export function paymentWelcomeEmail(env,{name,link}){
+ const first=String(name||'').trim().split(/\s+/)[0]
+ const greeting=first?'Olá, '+first+'!':'Olá!'
+ const subject='Boas-vindas ao RV Treino 30 Dias'
+ const intro='Seu pagamento foi confirmado e o RV Treino 30 Dias já está disponível na sua conta.'
+ const detail='Abra Meus cursos para acessar as aulas e começar no seu ritmo, com a orientação da fisiologista Rosângela Varas.'
+ const body=`<h1 style="margin:12px 0 16px;font-size:30px;color:#ffffff">${subject}</h1>
+<p style="font-size:16px;color:#f3f8fc"><strong>${escape(greeting)}</strong></p>
+<p style="font-size:16px;line-height:1.65">${intro} ${detail}</p>
+${emailButton(link,'Acessar minhas aulas')}
+<p style="margin:24px 0 0;font-size:15px;color:#dfebf1">A gente se vê nos treinos!<br><strong>Equipe RV Fisiologia</strong></p>`
+ return{subject,html:layout(env,{preheader:'Seu acesso às aulas está liberado.',title:subject,body}),
+  text:[subject,greeting,intro,detail,link,'A gente se vê nos treinos!\nEquipe RV Fisiologia'].join('\n\n')}
 }

@@ -7,11 +7,33 @@ Reembolso ou contestação confirmados removem o acesso.
 
 Estado: aplicação **RV Treino 30 Dias** criada no Mercado Pago com Checkout Pro
 via Preferences API. A API aceitou e devolveu uma preferência de **R$ 0,01**
-criada pelo vendedor de teste. A compra com o comprador de teste, as notificações
-e a matrícula automática continuam pendentes. As rotas financeiras do Worker
-ativo continuam 503 e as vendas públicas seguem fechadas.
+criada pelo vendedor de teste. Para concluir uma compra por cartão, foi usado o
+mínimo de R$ 0,50. A aprovação foi conferida na API pela referência e pelas contas
+vendedora e compradora de teste. As vendas públicas seguem fechadas.
 Os adaptadores legados Asaas/Stone e seus testes ficam preservados como histórico;
 não atendem a API D1 atual nem comprovam integração com Mercado Pago.
+
+## Checkout e matrícula em homologação
+
+A prévia usa o Worker e o D1 separados de `wrangler.payments-preview.jsonc`. A
+conta de validação autorizada cria um pedido de **R$ 0,50** no RV30 e abre o
+Checkout Pro. O retorno do Mercado Pago consulta a API, confere pedido,
+preferência, comprador, vendedor, moeda e valor, e grava a matrícula de 365 dias
+a partir da aprovação. O webhook usa a mesma conciliação após validar a assinatura.
+
+Pedidos, matrículas e eventos são gravados em um lote atômico. Repetir a
+notificação não renova o acesso. Reembolso e contestação revogam somente a
+matrícula vinculada ao pedido. O Resend usa uma chave de idempotência por
+pedido, com novas tentativas na prévia em caso de falha de envio.
+
+As credenciais do vendedor de teste, os identificadores das contas de teste, o
+e-mail da conta de validação, o segredo do webhook e a chave do Resend são
+segredos do Worker separado. O comportamento do webhook depende do segredo e
+da configuração de notificações do Mercado Pago. A aprovação consultada pelo
+retorno é verificável mesmo se a notificação de teste ainda não estiver ativa.
+
+[Configurar notificações do Checkout Pro](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications)
+e [chaves de idempotência do Resend](https://resend.com/docs/dashboard/emails/idempotency-keys).
 
 ## Primeira etapa de teste — cadastro de R$ 0,01
 

@@ -67,6 +67,9 @@
     api.recoveryMode = api.configured ? status.recoveryMode : null
     api.serverMode = api.configured || !config.testMode
     api.salesEnabled = api.configured && status.salesEnabled === true
+    api.testCheckoutAmountCents = api.configured && api.qaOnly && status.testCheckout?.currency === 'BRL' &&
+      Number.isInteger(status.testCheckout.amountCents) && status.testCheckout.amountCents > 0
+      ? status.testCheckout.amountCents : null
     const approvedProduct = config.courses?.find(product => product.id === 'rv30' && product.commercialApproved === true)
     const serverProduct = status.ok === true && status.product?.id === 'rv30' ? status.product : null
     api.priceCents = serverProduct?.currency === 'BRL' && Number.isInteger(serverProduct.priceCents) && serverProduct.priceCents > 0

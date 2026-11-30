@@ -1,0 +1,22 @@
+{
+ "$schema":"./node_modules/wrangler/config-schema.json",
+ "name":"rv30-payments-preview",
+ "account_id":"d0636456db3515c826fdc78467f5c899",
+ "main":"backend/platform/payment-preview.mjs",
+ "compatibility_date":"2026-11-07",
+ "workers_dev":true,
+ "preview_urls":false,
+ "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":true,"html_handling":"none"},
+ "d1_databases":[{"binding":"QA_DB","database_name":"rv30-payments-preview","database_id":"fc6e168e-ce5e-4fea-a287-99e8c39430ea"}],
+ "vars":{
+  "PLATFORM_ENV":"staging",
+  "PLATFORM_ADMIN_ENABLED":"true",
+  "PREVIEW_ORIGINS":"https://rv30-payments-preview.user-matheus169.workers.dev",
+  "MP_TEST_ORIGIN":"https://rv30-payments-preview.user-matheus169.workers.dev",
+  "MP_TEST_CHECKOUT_ENABLED":"true",
+  "MP_TEST_WELCOME_ENABLED":"true",
+  "EMAIL_FROM":"RV Treino 30 Dias <nao-responda@avisos.rvfisiologista.com.br>",
+  "EMAIL_ASSET_ORIGIN":"https://rv30-payments-preview.user-matheus169.workers.dev"
+ },
+ "triggers":{"crons":["*/5 * * * *"]}
+}
