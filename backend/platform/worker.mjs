@@ -30,7 +30,7 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
       registrationOrigin(env)!==paymentSettings.origin||emailProvider(env,'payment')!=='resend')return false
     const {course,lessons,items}=await getPublished()
     return course.priceCents===paymentSettings.amountCents&&course.currency==='BRL'&&course.accessDurationDays===365&&
-      items.length===30&&new Set(items.map(item=>item.day)).size===30&&lessons.every(lesson=>lesson.published&&lesson.editorialReviewed===true)
+      items.length===30&&new Set(items.map(item=>item.key)).size===30&&lessons.every(lesson=>lesson.published&&lesson.editorialReviewed===true)
    }
    if(paymentSettings&&path==='/api/webhooks/mercadopago'&&request.method==='POST')return response(await paymentNotification(request,env,paymentSettings,time,paymentFetch,ctx))
    if(!['GET','HEAD'].includes(request.method)&&!String(env.PREVIEW_ORIGINS||'').split(',').filter(Boolean).includes(request.headers.get('origin')))fail(403,'ORIGIN_REJECTED','Origem não autorizada.')

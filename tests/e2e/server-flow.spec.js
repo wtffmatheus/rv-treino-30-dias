@@ -428,4 +428,5 @@ test('Checkout de homologação usa R$ 0,50 e exige validação do servidor para
   await page.goto('/pagamento/sucesso?pedido=' + ORDER + '&payment_id=1234567')
   await expect(page.locator('h1')).toHaveText('Pagamento aprovado.')
   await expect(page.locator('[data-confirm-copy]')).toContainText('365 dias')
+  await expect(page.getByText('Em produção, esta página deve liberar acesso', { exact: false })).toHaveCount(0)
 })

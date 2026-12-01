@@ -154,6 +154,10 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   const createCommercial=(runtime=commercialEnv)=>call('/orders',{runtime,method:'POST',cookie:customer,headers:{Origin:origin,'Idempotency-Key':commercialKey},body:{productId:'rv30',amountCents:1}})
   assert.equal((await createCommercial()).status,503,'revisão editorial pendente bloqueia nova venda')
   await db.prepare("update lesson_records set published=json_set(published,'$.editorialReviewed',json('true')) where day=30").run()
+  const assignLastMedia=media=>db.prepare("update lesson_records set published=json_set(published,'$.mediaId',?) where day=30").bind(media).run()
+  await assignLastMedia('fixture-video-1')
+  assert.equal((await createCommercial()).status,503,'vídeo repetido bloqueia nova venda')
+  await assignLastMedia('fixture-video-30')
   const paused={...commercialEnv,PUBLIC_SALES_ENABLED:'false'}
   assert.equal((await call('/config',{runtime:paused})).body.salesEnabled,false)
   assert.equal((await createCommercial(paused)).status,503)

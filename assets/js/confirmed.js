@@ -49,6 +49,8 @@
     return
   }
 
+  document.querySelector('h1').textContent = 'Seu acesso ao RV 30 está quase pronto.'
+  document.querySelector('.success-icon').hidden = false
   const existing = auth.userByEmail(order.email)
   if (email) email.value = order.email
 
@@ -65,6 +67,8 @@
     return
   }
 
+  if (copy) copy.textContent = 'Agora crie uma senha para acessar sua área do aluno.'
+  if (form) form.hidden = false
   form?.addEventListener('submit', (event) => {
     event.preventDefault()
     if (error) error.textContent = ''
