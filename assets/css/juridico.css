@@ -72,6 +72,7 @@ button.link-button { background:none; border:0; padding:0; font:inherit; cursor:
 @media (max-width: 860px) {
   .legal-layout { grid-template-columns:minmax(0,1fr); margin-top:1.25rem }
   .legal-toc { position:static; max-height:none; border-radius:0 10px 10px 0 }
+  .legal-toc ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:.8rem }
   .legal-doc { border-radius:12px }
 }
 @media (max-width: 420px) {
