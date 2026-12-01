@@ -11,7 +11,9 @@ const aliases = {
   '/': '/index.html', '/rv30': '/index.html', '/entrar': '/login.html', '/meus-cursos': '/aluno.html',
   '/checkout/rv30': '/checkout.html', '/curso/rv30': '/area.html', '/pagamento/sucesso': '/pagamento-confirmado.html',
   '/admin': '/admin.html', '/admin/entrar': '/admin-login.html', '/suporte': '/suporte.html',
-  '/admin/suporte': '/suporte.html', '/admin/videos': '/admin-videos.html', '/privacidade': '/privacidade.html', '/termos': '/termos.html'
+  '/admin/suporte': '/suporte.html', '/admin/videos': '/admin-videos.html', '/privacidade': '/privacidade.html', '/termos': '/termos.html',
+  '/termos-de-uso': '/termos.html', '/politica-de-privacidade': '/privacidade.html', '/politica-de-reembolso': '/politica-de-reembolso.html',
+  '/termo-de-saude': '/termo-de-saude.html', '/politica-de-cookies': '/politica-de-cookies.html'
 }
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain', '.woff2': 'font/woff2', '.woff': 'font/woff' }
 const server = http.createServer(async (req, res) => {

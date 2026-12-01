@@ -1,0 +1,16 @@
+/* Bloco de aceite jurídico (assets/js/legal-acceptance.js). Usa os tokens do tema escuro do checkout. */
+.rv-legal-acceptance { margin:1.2rem 0; padding:0; border:0; color:var(--text,#F3F8FC) }
+.rv-legal-acceptance legend { font:800 1rem var(--font-display,inherit); margin-bottom:.6rem }
+.rv-legal-summary { padding:.9rem 1rem; border:1px solid var(--line2,rgba(169,187,206,.32)); border-left:3px solid var(--accent,#67D7F6); border-radius:0 10px 10px 0; background:var(--panel2,#1C3449) }
+.rv-legal-summary h3 { margin:0 0 .35rem; font-size:.95rem }
+.rv-legal-summary ul { margin:0; padding-left:1.1rem; font-size:.9rem; color:var(--soft,#DAE7F1) }
+.rv-legal-summary li { margin:.25rem 0 }
+.rv-legal-checks, .rv-legal-optional { display:grid; gap:.55rem; margin-top:.9rem }
+.rv-legal-optional { padding-top:.7rem; border-top:1px dashed var(--line2,rgba(169,187,206,.32)) }
+.rv-legal-check { display:grid; grid-template-columns:24px 1fr; gap:.65rem; align-items:start; min-height:44px; cursor:pointer; font-size:.93rem; color:var(--soft,#DAE7F1) }
+.rv-legal-check input { width:22px; height:22px; margin:.1rem 0 0; accent-color:var(--accent,#67D7F6) }
+.rv-legal-check input:focus-visible { outline:3px solid var(--accent,#67D7F6); outline-offset:2px }
+.rv-legal-acceptance a { color:var(--accent2,#9FE6FA); text-decoration:underline }
+.rv-legal-notice { margin:.8rem 0 0; font-size:.9rem; color:var(--muted,#A9BBCE) }
+.rv-legal-error { margin:.7rem 0 0; color:var(--danger,#ffb4b4); font-weight:700 }
+.rv-legal-draft { margin:.7rem 0 0; padding:.6rem .8rem; border-left:3px solid var(--warning,#f3ce79); background:rgba(243,206,121,.1); color:var(--warning,#f3ce79); font-size:.88rem }

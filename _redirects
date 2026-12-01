@@ -13,4 +13,9 @@
 /admin/videos           /admin-videos.html           200
 /privacidade             /privacidade.html            200
 /termos                  /termos.html                 200
+/termos-de-uso           /termos.html                 200
+/politica-de-privacidade /privacidade.html            200
+/politica-de-reembolso   /politica-de-reembolso.html  200
+/termo-de-saude          /termo-de-saude.html         200
+/politica-de-cookies     /politica-de-cookies.html    200
 /curso/rv30/dia/:day    /area.html?day=:day          200

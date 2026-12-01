@@ -25,7 +25,9 @@
   }
   filters.addEventListener('submit',async event=>{event.preventDefault();try{await load()}catch(error){feedback.textContent=error.message}})
   if(!admin){
-   const create=form('Abrir solicitação',[field('Assunto','subject','','text',{required:true,maxLength:160}),field('Dia da aula (opcional)','day',new URLSearchParams(location.search).get('day')||'','number',{min:1,max:30}),field('Mensagem','body','','textarea',{required:true,maxLength:4000})],'Enviar solicitação',async data=>{const result=await request(base,{method:'POST',body:{...data,day:data.day?Number(data.day):null}});await load();await open(result.id);create.reset()});target.append(card('Fale com a equipe',create))
+   // Atalhos dos documentos jurídicos: /suporte?assunto=cancelamento|privacidade
+   const topics={cancelamento:'Cancelamento ou arrependimento',privacidade:'Solicitação sobre dados pessoais (LGPD)'},asked=new URLSearchParams(location.search).get('assunto'),topic=Object.hasOwn(topics,asked)?topics[asked]:''
+   const create=form('Abrir solicitação',[field('Assunto','subject',topic,'text',{required:true,maxLength:160}),field('Dia da aula (opcional)','day',new URLSearchParams(location.search).get('day')||'','number',{min:1,max:30}),field('Mensagem','body','','textarea',{required:true,maxLength:4000})],'Enviar solicitação',async data=>{const result=await request(base,{method:'POST',body:{...data,day:data.day?Number(data.day):null}});await load();await open(result.id);create.reset()});target.append(card('Fale com a equipe',create))
   }
   try{await load();detail.append(el('p','Selecione uma conversa para consultar o histórico.','platform-empty'))}catch(error){feedback.textContent=error.message}
  }

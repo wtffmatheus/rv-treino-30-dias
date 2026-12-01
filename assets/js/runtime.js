@@ -1,14 +1,49 @@
 (() => {
   'use strict'
   const config = window.RV_COURSE_CONFIG || {}
+  // Consentimento para itens não essenciais (Política de Cookies). Sem escolha
+  // válida para a versão atual da política, nada opcional é gravado ou enviado.
+  const CONSENT_KEY = 'rv-consent-v1', CONSENT_POLICY = '0.9.0', CONSENT_CATEGORIES = ['attribution']
+  const ATTRIBUTION_KEY = 'rv-marketing-attribution-v6', EVENTS_KEY = 'rv-analytics-events-v6'
+  function readConsent() {
+    try {
+      const value = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null')
+      return value && value.v === 1 && value.policy === CONSENT_POLICY && value.choices && typeof value.choices === 'object' ? value : null
+    } catch { return null }
+  }
+  const consent = Object.freeze({
+    key: CONSENT_KEY, policy: CONSENT_POLICY, categories: CONSENT_CATEGORIES,
+    get: readConsent,
+    has: (category) => readConsent()?.choices?.[category] === true,
+    set(choices, method) {
+      const clean = {}
+      CONSENT_CATEGORIES.forEach((category) => { clean[category] = choices?.[category] === true })
+      const value = { v: 1, policy: CONSENT_POLICY, choices: clean, decidedAt: new Date().toISOString(), method: String(method || 'custom').slice(0, 20) }
+      try { localStorage.setItem(CONSENT_KEY, JSON.stringify(value)) } catch {}
+      document.dispatchEvent(new CustomEvent('rv:consent-change', { detail: value }))
+      return value
+    }
+  })
+  window.RVConsent = consent
+
   const keys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid']
   const params = new URLSearchParams(location.search)
   const found = {}
   keys.forEach((key) => { const value = params.get(key); if (value) found[key] = value.slice(0,180) })
-  if (Object.keys(found).length) sessionStorage.setItem('rv-marketing-attribution-v6', JSON.stringify(found))
+  // Mantido só em memória até haver consentimento; gravado se a pessoa aceitar nesta página.
+  function persistAttribution() {
+    if (!Object.keys(found).length || !consent.has('attribution')) return
+    try { sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(found)) } catch {}
+  }
+  persistAttribution()
+  document.addEventListener('rv:consent-change', () => {
+    if (consent.has('attribution')) return persistAttribution()
+    try { sessionStorage.removeItem(ATTRIBUTION_KEY); sessionStorage.removeItem(EVENTS_KEY) } catch {}
+  })
 
   function attribution() {
-    try { return JSON.parse(sessionStorage.getItem('rv-marketing-attribution-v6') || '{}') } catch { return {} }
+    if (!consent.has('attribution')) return {}
+    try { return JSON.parse(sessionStorage.getItem(ATTRIBUTION_KEY) || '{}') } catch { return {} }
   }
   function rememberEvent(name,payload) {
     try {
@@ -20,6 +55,7 @@
   window.RVAnalytics = {
     attribution,
     track(name,payload={}) {
+      if (!consent.has('attribution')) return
       const data = {...payload,...attribution()}
       rememberEvent(name,data)
       window.dataLayer = window.dataLayer || []

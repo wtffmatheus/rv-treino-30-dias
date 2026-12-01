@@ -1,0 +1,38 @@
+/* Banner e central de preferências de cookies. Carregado sob demanda por cookie-consent.js. */
+.rv-consent { position:fixed; z-index:60; left:50%; bottom:max(12px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(100% - 24px, 760px); max-height:calc(100vh - 24px); overflow:auto;
+  background:var(--panel,#152B3D); color:var(--text,#F3F8FC); border:1px solid var(--glass-border,rgba(198,232,250,.34)); border-top:3px solid var(--accent,#67D7F6); border-radius:12px; box-shadow:0 22px 60px rgba(1,12,17,.45); font:400 .95rem/1.55 var(--font,"Segoe UI",Arial,sans-serif) }
+.rv-consent-inner { padding:1.1rem 1.25rem 1.2rem }
+.rv-consent h2 { margin:0 0 .35rem; font:800 1.05rem/1.3 var(--font-display,inherit); color:var(--text,#F3F8FC) }
+.rv-consent p { margin:.25rem 0 .8rem; color:var(--soft,#DAE7F1) }
+.rv-consent a { color:var(--accent2,#9FE6FA); text-decoration:underline }
+.rv-consent-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.4rem }
+/* Os três botões compartilham o mesmo estilo: nenhuma opção recebe destaque maior. */
+.rv-consent-button { flex:1 1 0; min-width:0; min-height:46px; padding:.6rem 1rem; border-radius:8px; border:1px solid var(--accent2,#9FE6FA); background:transparent; color:var(--text,#F3F8FC); font:700 .93rem var(--font,inherit); cursor:pointer }
+.rv-consent-button:hover { background:rgba(103,215,246,.14) }
+.rv-consent-button:focus-visible, .rv-consent input:focus-visible, .rv-consent a:focus-visible { outline:3px solid var(--accent,#67D7F6); outline-offset:2px }
+.rv-consent-panel { margin-top:.9rem; padding-top:.9rem; border-top:1px solid var(--line2,rgba(169,187,206,.32)) }
+.rv-consent-options { margin:0; padding:0; border:0 }
+.rv-consent-options legend { font-weight:700; margin-bottom:.4rem }
+.rv-consent-option { padding:.7rem 0; border-bottom:1px solid var(--line,rgba(188,208,213,.15)) }
+.rv-consent-option > div, .rv-consent-option label { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; min-height:32px }
+.rv-consent-option label { cursor:pointer }
+.rv-consent-option input { width:22px; height:22px; accent-color:var(--accent,#67D7F6); margin:0 }
+.rv-consent-option p { margin:.3rem 0 0; font-size:.9rem; color:var(--muted,#A9BBCE) }
+.rv-consent-badge { font-size:.74rem; font-weight:700; letter-spacing:.04em; padding:.1rem .5rem; border-radius:999px; background:rgba(159,230,250,.16); color:var(--accent2,#9FE6FA) }
+.rv-consent-badge--optional { background:rgba(243,206,121,.16); color:#F3CE79 }
+.rv-consent-live { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
+
+/* Central de preferências dentro da Política de Cookies (fundo claro). */
+.rv-consent-center { margin:1rem 0; padding:1rem 1.2rem; border:2px solid var(--teal,#0B6178); border-radius:12px; background:#F3FAFC; color:var(--ink,#0B2230) }
+.rv-consent-center .rv-consent-option { border-color:var(--rule,#D5E3E8) }
+.rv-consent-center .rv-consent-option p { color:var(--ink-soft,#33495A) }
+.rv-consent-center .rv-consent-badge { background:#DDF1F6; color:#074B5D }
+.rv-consent-center .rv-consent-badge--optional { background:#FFF3D1; color:#5A4300 }
+.rv-consent-center .rv-consent-option input { accent-color:#0B6178 }
+.rv-consent-center .rv-consent-button { border-color:#0B6178; color:#074B5D; background:#fff }
+.rv-consent-center .rv-consent-button:hover { background:#E3F4F8 }
+.rv-consent-center .rv-consent-button:focus-visible, .rv-consent-center input:focus-visible { outline-color:#0B6178 }
+.rv-consent-status { margin:.8rem 0 0; font-size:.92rem; color:var(--ink-soft,#33495A) }
+@media (max-width:520px) { .rv-consent-inner { padding:.85rem .9rem .95rem } .rv-consent p { font-size:.88rem; margin-bottom:.6rem } .rv-consent-button { padding:.55rem .4rem; font-size:.88rem } .rv-consent-panel .rv-consent-button { flex-basis:100% } }
+@media (prefers-reduced-motion:no-preference) { .rv-consent { animation:rv-consent-in .22s ease-out } }
+@keyframes rv-consent-in { from { opacity:0; transform:translate(-50%,10px) } to { opacity:1; transform:translate(-50%,0) } }

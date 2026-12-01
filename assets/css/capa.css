@@ -172,3 +172,7 @@ footer {background:#091a27}
   .training figcaption {align-items:start;flex-direction:column;gap:.1rem}
 }
 
+/* Rodapé com documentos jurídicos e preferências de cookies */
+.colophon {flex-wrap:wrap;column-gap:1.1rem;row-gap:0}
+.colophon .link-button {display:inline-flex;align-items:center;min-height:44px;color:var(--muted);background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.colophon .link-button:hover {color:var(--text);text-decoration:underline}

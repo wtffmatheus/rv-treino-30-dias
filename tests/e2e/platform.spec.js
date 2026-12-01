@@ -441,9 +441,9 @@ test('preço aprovado e acesso de 365 dias separados da sequência de 30 dias', 
   await expect(page.locator('.secure-note')).toContainText('Mercado Pago')
   await expect(page.locator('.secure-note')).toContainText('integração em preparação')
   await page.goto('/termos')
-  await expect(page.locator('.legal-shell')).toContainText('R$ 499,00')
-  await expect(page.locator('.legal-shell')).toContainText('365 dias, contados a partir do pagamento aprovado')
-  await expect(page.locator('.legal-shell')).toContainText('o acesso ao programa é removido')
+  await expect(page.locator('.legal-doc')).toContainText('R$ 499,00')
+  await expect(page.locator('.legal-doc')).toContainText('365 dias, contados a partir do pagamento aprovado')
+  await expect(page.locator('.legal-doc')).toContainText('o acesso ao programa é removido')
 })
 
 test('RV 30 conserva disposição mobile e bloqueia vendas públicas sem backend', async ({ page }) => {

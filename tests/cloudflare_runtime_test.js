@@ -12,7 +12,10 @@ const routes = [
   ['/curso/rv30/dia/30', 'area.html'], ['/admin', 'admin.html'],
   ['/admin/entrar', 'admin-login.html'], ['/admin/videos', 'admin-videos.html'],
   ['/admin/suporte', 'suporte.html'], ['/pagamento/sucesso', 'pagamento-confirmado.html'],
-  ['/privacidade', 'privacidade.html'], ['/termos', 'termos.html']
+  ['/privacidade', 'privacidade.html'], ['/termos', 'termos.html'],
+  ['/termos-de-uso', 'termos.html'], ['/politica-de-privacidade', 'privacidade.html'],
+  ['/politica-de-reembolso', 'politica-de-reembolso.html'], ['/termo-de-saude', 'termo-de-saude.html'],
+  ['/politica-de-cookies', 'politica-de-cookies.html']
 ]
 async function run() {
   const checks = []

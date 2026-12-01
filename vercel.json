@@ -8,6 +8,14 @@
   "rewrites": [
     {"source":"/api/:path*","destination":"https://rv30-platform-staging.user-matheus169.workers.dev/api/:path*"},
     {
+      "source": "/termos-de-uso",
+      "destination": "/termos"
+    },
+    {
+      "source": "/politica-de-privacidade",
+      "destination": "/privacidade"
+    },
+    {
       "source": "/entrar",
       "destination": "/login"
     },
