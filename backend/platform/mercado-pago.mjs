@@ -1,8 +1,9 @@
 import {fail} from './auth.mjs'
+import accessTerms from '../access-terms.js'
 
 const API='https://api.mercadopago.com'
 const PAYMENT_PAGE='https://www.mercadopago.com.br/checkout/v1/redirect'
-const TEST_PAYMENT_TYPES=new Set(['account_money','credit_card'])
+const PAYMENT_TYPES=new Set(['account_money','credit_card'])
 export const TEST_AMOUNT_CENTS=50
 export const numericId=value=>/^\d{1,18}$/.test(String(value??''))
 export const orderId=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value??''))
@@ -18,7 +19,18 @@ export function testPaymentSettings(env){
  if(site.protocol!=='https:'||site.href!==site.origin+'/'||site.username||site.password||
     !String(env.PREVIEW_ORIGINS||'').split(',').includes(site.origin)||
     site.hostname.endsWith('.rvfisiologista.com.br')||site.hostname==='rvfisiologista.com.br')return null
- return{token,seller,buyer,email:email.toLowerCase(),secret:typeof secret==='string'&&secret.length>=24?secret:null,origin:site.origin}
+ return{token,seller,buyer,email:email.toLowerCase(),secret:typeof secret==='string'&&secret.length>=24?secret:null,origin:site.origin,test:true,provider:'mercado_pago_test',amountCents:TEST_AMOUNT_CENTS}
+}
+
+export function commercialPaymentSettings(env){
+ if(env.PLATFORM_ENV!=='production')return null
+ const {MP_COMMERCIAL_ACCESS_TOKEN:token,MP_COMMERCIAL_SELLER_ID:seller,MP_COMMERCIAL_WEBHOOK_SECRET:secret,PUBLIC_REGISTRATION_ORIGIN:origin}=env
+ if(!/^APP_USR-[A-Za-z0-9-]{16,}$/.test(token??'')||!numericId(seller)||seller===env.MP_TEST_SELLER_ID||
+    typeof secret!=='string'||secret.length<24)return null
+ let site
+ try{site=new URL(origin)}catch{return null}
+ if(site.protocol!=='https:'||site.href!==site.origin+'/'||!String(env.PREVIEW_ORIGINS||'').split(',').includes(site.origin))return null
+ return{token,seller,secret,origin:site.origin,test:false,provider:'mercado_pago',amountCents:accessTerms.PRICE_CENTS}
 }
 
 async function requestProvider(fetchImpl,settings,url,options={}){
@@ -39,22 +51,32 @@ export function checkoutUrl(preferenceId){
  return PAYMENT_PAGE+'?pref_id='+encodeURIComponent(preferenceId)
 }
 
-export async function createTestPreference(fetchImpl,settings,order){
- const seller=await requestProvider(fetchImpl,settings,API+'/users/me')
- if(!testSeller(seller,settings.seller))fail(503,'PAYMENT_TEST_ACCOUNT_REQUIRED','A credencial não pertence ao vendedor de teste.')
+export async function createPreference(fetchImpl,settings,order,email){
+ const [seller,methods]=await Promise.all([
+  requestProvider(fetchImpl,settings,API+'/users/me'),
+  settings.test?null:requestProvider(fetchImpl,settings,API+'/v1/payment_methods')
+ ])
+ const expected=String(seller.id)===settings.seller&&seller.site_id==='MLB'&&Array.isArray(seller.tags)
+ if(!expected||testSeller(seller,settings.seller)!==settings.test)
+  fail(503,'PAYMENT_SELLER_MISMATCH','A credencial do Mercado Pago não pertence à conta vendedora configurada.')
+ const title=settings.test?'RV Treino 30 Dias - inscrição de teste':'RV Treino 30 Dias'
+ if(!settings.test&&(!Array.isArray(methods)||!methods.some(method=>method.status==='active'&&PAYMENT_TYPES.has(method.payment_type_id))))
+  fail(503,'PAYMENT_METHODS_UNAVAILABLE','O vendedor ainda não tem um meio de pagamento habilitado para este checkout.')
+ const excluded=Array.isArray(methods)?[...new Set(methods.map(method=>method.payment_type_id).filter(id=>typeof id==='string'&&!PAYMENT_TYPES.has(id)))]:[]
  const callback=settings.origin+'/pagamento/sucesso?pedido='+order.id
  const data=await requestProvider(fetchImpl,settings,API+'/checkout/preferences',{method:'POST',
   headers:{'Content-Type':'application/json','X-Idempotency-Key':order.id},
   body:JSON.stringify({
-   items:[{id:'rv30',title:'RV Treino 30 Dias - inscrição de teste',currency_id:'BRL',quantity:1,unit_price:TEST_AMOUNT_CENTS/100}],
+   items:[{id:'rv30',title,currency_id:'BRL',quantity:1,unit_price:order.amount_cents/100}],
+   ...(!settings.test?{payer:{email}}:{}),
    external_reference:order.id,expires:true,expiration_date_to:new Date(order.expires_at).toISOString(),
-   back_urls:{success:callback,failure:callback,pending:callback},auto_return:'approved',payment_methods:{installments:1},
+   back_urls:{success:callback,failure:callback,pending:callback},auto_return:'approved',payment_methods:{installments:1,...(!settings.test?{excluded_payment_types:excluded.map(id=>({id}))}:{})},
    ...(settings.secret?{notification_url:settings.origin+'/api/webhooks/mercadopago?source_news=webhooks'}:{})
   })})
  const [item]=Array.isArray(data.items)?data.items:[]
  if(typeof data.id!=='string'||!data.id.startsWith(settings.seller+'-')||!/^[0-9a-z-]{12,100}$/i.test(data.id)||
   String(data.collector_id)!==settings.seller||data.external_reference!==order.id||data.items?.length!==1||
-  item?.id!=='rv30'||item.currency_id!=='BRL'||item.quantity!==1||item.unit_price!==TEST_AMOUNT_CENTS/100||
+  item?.id!=='rv30'||item.currency_id!=='BRL'||item.quantity!==1||item.unit_price!==order.amount_cents/100||
   data.init_point!==checkoutUrl(data.id))fail(502,'PAYMENT_PREFERENCE_INVALID','O Mercado Pago retornou um checkout inesperado.')
  return data.id
 }
@@ -81,12 +103,13 @@ export async function signedPaymentId(request,settings,now){
 
 export const readPayment=(fetchImpl,settings,id)=>requestProvider(fetchImpl,settings,API+'/v1/payments/'+id)
 export async function linkedPayment(fetchImpl,settings,order,payment,id,now){
- if(String(payment.id)!==id||String(payment.collector_id)!==order.seller_id||String(payment.payer?.id)!==order.buyer_id||
+ if(String(payment.id)!==id||String(payment.collector_id)!==order.seller_id||
+    (settings.test?String(payment.payer?.id)!==order.buyer_id:payment.live_mode!==true)||
     payment.external_reference!==order.id||payment.currency_id!==order.currency||payment.transaction_amount!==order.amount_cents/100||
-    payment.order?.type!=='mercadopago'||!numericId(payment.order.id)||!TEST_PAYMENT_TYPES.has(payment.payment_type_id))return null
+    payment.order?.type!=='mercadopago'||!numericId(payment.order.id)||!PAYMENT_TYPES.has(payment.payment_type_id))return null
  const merchant=await requestProvider(fetchImpl,settings,API+'/merchant_orders/'+payment.order.id)
  if(String(merchant.id)!==String(payment.order.id)||String(merchant.collector?.id)!==order.seller_id||
-    (merchant.payer?.id!=null&&String(merchant.payer.id)!==order.buyer_id)||merchant.external_reference!==order.id||
+    (settings.test&&merchant.payer?.id!=null&&String(merchant.payer.id)!==order.buyer_id)||merchant.external_reference!==order.id||
     merchant.preference_id!==order.preference_id||merchant.total_amount!==order.amount_cents/100||
     !Array.isArray(merchant.payments)||!merchant.payments.some(item=>String(item.id)===id))return null
 

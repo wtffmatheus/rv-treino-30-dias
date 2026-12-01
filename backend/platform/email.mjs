@@ -6,7 +6,7 @@ export function emailProvider(env,flow){
  // Explicit switch: only turned on after a real delivery was confirmed for the sender domain.
  let enabled=env.EMAIL_DELIVERY_ENABLED
  if(flow==='invitation')enabled=env.EMAIL_INVITATIONS_ENABLED??enabled
- if(flow==='payment')enabled=env.MP_TEST_WELCOME_ENABLED
+ if(flow==='payment')enabled=env.PLATFORM_ENV==='production'?env.MP_COMMERCIAL_WELCOME_ENABLED:env.MP_TEST_WELCOME_ENABLED
  if(enabled!=='true')return null
  if(typeof env.EMAIL_FROM!=='string'||!/<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(env.EMAIL_FROM.trim()))return null
  if(typeof env.RESEND_API_KEY==='string'&&env.RESEND_API_KEY.length>=20)return'resend'

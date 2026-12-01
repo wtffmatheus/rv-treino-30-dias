@@ -1,4 +1,5 @@
--- Additive schema for the isolated Checkout Pro validation flow.
+-- Additive schema for Checkout Pro in commercial and validation databases.
+-- buyer_id binds the provider's test buyer in validation and the verified RV30 user in commerce.
 create table if not exists platform_payment_checkouts(
  order_id text primary key references platform_orders(id),
  user_id text not null references qa_users(id),

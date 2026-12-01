@@ -23,6 +23,26 @@ o envio é limitado ao endereço próprio de validação, configurado como segre
 A ativação do cadastro no domínio oficial depende da configuração de produção e
 da integração entre identidade comercial, checkout e entrega.
 
+## Checkout comercial
+
+O Worker cria o pedido de **R$ 499,00** para o aluno autenticado e confirmado
+por e-mail. A preferência pertence ao vendedor comercial. O checkout oferece
+os meios conciliados na primeira versão, cartão de crédito e saldo, conforme
+a disponibilidade consultada no Mercado Pago. O pedido é confirmado pela API
+do provedor e pelo vínculo com a preferência persistida. O aviso de aprovação,
+a matrícula e o e-mail dependem dessa confirmação.
+
+O ambiente comercial usa `MP_COMMERCIAL_ACCESS_TOKEN`, `MP_COMMERCIAL_SELLER_ID`
+e `MP_COMMERCIAL_WEBHOOK_SECRET` em configuração privada. O e-mail de compra
+usa `MP_COMMERCIAL_WELCOME_ENABLED` e o Resend. O domínio de retorno vem de
+`PUBLIC_REGISTRATION_ORIGIN`. Ativar `PUBLIC_SALES_ENABLED` depende da
+homologação do checkout, da migração preservando os acessos e das condições
+do catálogo (30 aulas publicadas com mídia e revisão).
+
+Pausar novas vendas conserva o webhook e a conciliação dos pedidos já criados.
+O checkout comercial foi implementado com testes locais simulados. A publicação
+no domínio oficial depende dos gates da plataforma.
+
 ## Checkout e matrícula em homologação
 
 A prévia usa o Worker e o D1 separados de `wrangler.payments-preview.jsonc`. A
