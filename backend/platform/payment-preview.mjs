@@ -1,4 +1,6 @@
-import platform from './worker.mjs'
+import {createPlatformHandler} from './worker.mjs'
+
+const platform=createPlatformHandler({allowCheckoutPreview:true})
 
 const pages=new Map([
  ['/', '/checkout.html'],
@@ -17,7 +19,7 @@ export default {
   const url=new URL(request.url)
   if(url.pathname.startsWith('/api/'))return platform.fetch(request,env,ctx)
   if(!['GET','HEAD'].includes(request.method))return new Response('Método não permitido.',{status:405})
-  const asset=pages.get(url.pathname)
+  const asset=pages.get(url.pathname)||(/^\/curso\/rv30\/dia\/(?:[1-9]|[12]\d|30)$/.test(url.pathname)?'/area.html':null)
   if(asset)url.pathname=asset
   else if(!/^\/(assets|public)\//.test(url.pathname))return new Response('Página não encontrada.',{status:404})
   const result=await env.ASSETS.fetch(new Request(url,request))

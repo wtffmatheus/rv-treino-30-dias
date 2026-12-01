@@ -43,6 +43,12 @@ Pausar novas vendas conserva o webhook e a conciliação dos pedidos já criados
 O checkout comercial foi implementado com testes locais simulados. A publicação
 no domínio oficial depende dos gates da plataforma.
 
+A prévia com `wrangler.registration-preview.jsonc` usa a conta confirmada de
+`REGISTRATION_PREVIEW_EMAIL` e o catálogo isolado. O modo privado usa
+`MP_COMMERCIAL_PREVIEW_ENABLED=true` somente nesse Worker, com
+`PUBLIC_SALES_ENABLED=false`. A compra no Mercado Pago usa o valor comercial
+e gera cobrança real se confirmada. O Worker oficial ignora o modo privado.
+
 ## Checkout e matrícula em homologação
 
 A prévia usa o Worker e o D1 separados de `wrangler.payments-preview.jsonc`. A

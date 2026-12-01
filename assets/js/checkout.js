@@ -32,7 +32,8 @@
     }
     const testAmount = window.RVApi.testCheckoutAmountCents
     const paymentTest = Boolean(testAmount && (!auth.isLoggedIn() || auth.account()?.paymentTestEligible))
-    if (!window.RVApi.configured || (!window.RVApi.salesEnabled && !paymentTest) || !course) return
+    const commercialPreview = window.RVApi.commercialCheckoutPreview && (!auth.isLoggedIn() || auth.account()?.commercialCheckoutPreviewEligible)
+    if (!window.RVApi.configured || (!window.RVApi.salesEnabled && !paymentTest && !commercialPreview) || !course) return
     const paymentLabel = paymentTest ? 'Pagar com Mercado Pago em teste' : 'Continuar para o pagamento'
     if (paymentTest) {
       document.querySelectorAll('[data-order-total]').forEach(el => {
@@ -44,11 +45,15 @@
       document.querySelector('.secure-note strong').textContent = 'Mercado Pago · ambiente de teste'
       document.querySelector('.secure-note small').textContent = 'Use uma conta de comprador e um cartão de teste. Os dados do cartão ficam no Mercado Pago.'
     }
+    if (commercialPreview) {
+      document.querySelector('.secure-note strong').textContent = 'Mercado Pago · validação privada'
+      document.querySelector('.secure-note small').textContent = 'Este checkout usa o ambiente produtivo. Confirmar o pagamento no Mercado Pago gera uma cobrança real.'
+    }
     if (!auth.isLoggedIn()) {
-      setupError.textContent = paymentTest ? 'Entre com a conta de validação para testar o pagamento.' : 'Entre em sua conta antes de continuar com a inscrição.'
+      setupError.textContent = commercialPreview ? 'Entre com a conta autorizada para abrir o checkout comercial.' : paymentTest ? 'Entre com a conta de validação para testar o pagamento.' : 'Entre em sua conta antes de continuar com a inscrição.'
       const link = document.createElement('a')
       link.href = '/entrar?next=/checkout/rv30'
-      link.textContent = paymentTest ? 'Entrar com minha conta de teste' : 'Entrar ou criar minha conta'
+      link.textContent = commercialPreview ? 'Entrar com a conta autorizada' : paymentTest ? 'Entrar com minha conta de teste' : 'Entrar ou criar minha conta'
       link.className = 'button button--primary'
       setupError.append(document.createElement('br'), link)
       return

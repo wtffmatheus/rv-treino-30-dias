@@ -67,6 +67,7 @@
     api.recoveryMode = api.configured ? status.recoveryMode : null
     api.serverMode = api.configured || !config.testMode
     api.salesEnabled = api.configured && status.salesEnabled === true
+    api.commercialCheckoutPreview = api.configured && status.commercialCheckoutPreview === true
     api.registrationEnabled = api.configured && status.registrationEnabled === true
     api.testCheckoutAmountCents = api.configured && api.qaOnly && status.testCheckout?.currency === 'BRL' &&
       Number.isInteger(status.testCheckout.amountCents) && status.testCheckout.amountCents > 0

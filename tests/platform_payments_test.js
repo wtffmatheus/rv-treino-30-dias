@@ -4,7 +4,7 @@ const fs=require('node:fs')
 const {createHmac,randomUUID}=require('node:crypto')
 const {Miniflare,convertV4MiniflareOptions}=require('miniflare')
 const schemas=['backend/qa/schema.sql','backend/platform/identity-schema.sql','backend/platform/admin-schema.sql','backend/platform/payment-schema.sql']
-const origin='https://payments.example.test',seller='123456789',buyer='987654321'
+const origin='https://fixture-payments.example.workers.dev',seller='123456789',buyer='987654321'
 let id='1001',merchantId='2001',preference=seller+'-842edd82-f762-4314-ae46-443351c977bc'
 const secret='fixture-signature-key-'.repeat(3),pepper='fixture-password-pepper-'.repeat(3)
 const password='Fixture-only-password-2026!'
@@ -19,9 +19,9 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   const db=await mf.getD1Database('QA_DB'),outbox=[]
   for(const name of schemas)for(const sql of fs.readFileSync(name,'utf8').replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await db.prepare(sql).run()
   const hash=await hashPassword(password,pepper)
-  for(const user of ['student','other','commercial']){
+  for(const user of ['student','other','commercial','commercial-other']){
    await db.prepare('insert into qa_users(id,email,name,password_salt,password_hash,created_at) values(?,?,?,?,?,?)').bind(user,user+'@example.test','Aluno de QA',hash.salt,hash.hash,start).run()
-   await db.prepare("insert into identity_metadata values(?,?,?,'owner_provisioned')").bind(user,user==='commercial'?'commercial':'validation',start).run()
+   await db.prepare("insert into identity_metadata values(?,?,?,'owner_provisioned')").bind(user,user.startsWith('commercial')?'commercial':'validation',start).run()
    await db.prepare("insert into user_roles(user_id,role,assigned_at) values(?,'student',?)").bind(user,start).run()
   }
   let now=start,providerReads=0,creates=0,draft,payment,merchant,mailError=true
@@ -50,10 +50,11 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
    assert.equal(url,'https://api.mercadopago.com/merchant_orders/'+merchantId)
    return Response.json(merchant)
   }
-  const app=createPlatformHandler({now:()=>now,paymentFetch})
-  const call=async(path,{method='GET',cookie,body,headers={},runtime=env}={})=>{
+  const app=createPlatformHandler({now:()=>now,paymentFetch,allowCheckoutPreview:true})
+  const publicApp=createPlatformHandler({now:()=>now,paymentFetch})
+  const call=async(path,{method='GET',cookie,body,headers={},runtime=env,handler=app,requestOrigin=origin}={})=>{
    const deferred=[]
-   const response=await app.fetch(new Request(origin+'/api'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})}),runtime,{waitUntil:p=>deferred.push(p)})
+   const response=await handler.fetch(new Request(requestOrigin+'/api'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})}),runtime,{waitUntil:p=>deferred.push(p)})
    await Promise.all(deferred)
    return {status:response.status,headers:response.headers,body:response.headers.get('content-type')?.includes('json')?await response.json():null}
   }
@@ -122,7 +123,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   assert.equal(outbox[0].key,'rv30-welcome-'+order.id)
   assert.deepEqual(outbox[0].message.to,['student@example.test'])
   assert.match(outbox[0].message.text,/Olá, Aluno/)
-  assert.match(outbox[0].message.text,/https:\/\/payments\.example\.test\/meus-cursos/)
+  assert.ok(outbox[0].message.text.includes(origin+'/meus-cursos'),'boas-vindas apontam ao mesmo ambiente do pedido')
   const entitlement=await db.prepare("select * from enrollments where user_id='student'").first()
   assert.equal(entitlement.starts_at,start)
   assert.equal(entitlement.expires_at,start+duration)
@@ -148,11 +149,27 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
    content.push(db.prepare('insert into lesson_records(day,draft,published,updated_at) values(?,?,?,?)').bind(day,lesson,lesson,now))
   }
   await db.batch(content)
-  assert.equal((await call('/config',{runtime:commercialEnv})).body.salesEnabled,false)
+  assert.equal((await call('/config',{runtime:commercialEnv,handler:publicApp})).body.salesEnabled,false)
   const customer=await login('commercial',commercialEnv)
   const commercialKey=randomUUID()
-  const createCommercial=(runtime=commercialEnv)=>call('/orders',{runtime,method:'POST',cookie:customer,headers:{Origin:origin,'Idempotency-Key':commercialKey},body:{productId:'rv30',amountCents:1}})
+  const createCommercial=(runtime=commercialEnv,cookie=customer,handler=publicApp,requestOrigin=origin)=>call('/orders',{runtime,handler,requestOrigin,method:'POST',cookie,headers:{Origin:origin,'Idempotency-Key':commercialKey},body:{productId:'rv30',amountCents:1}})
   assert.equal((await createCommercial()).status,503,'revisão editorial pendente bloqueia nova venda')
+  const preview={...commercialEnv,PUBLIC_SALES_ENABLED:'false',MP_COMMERCIAL_PREVIEW_ENABLED:'true',REGISTRATION_PREVIEW_EMAIL:'commercial@example.test'}
+  assert.equal((await call('/config',{runtime:preview})).body.salesEnabled,false)
+  assert.equal((await call('/config',{runtime:preview})).body.commercialCheckoutPreview,true)
+  assert.equal((await call('/config',{runtime:preview,handler:publicApp})).body.commercialCheckoutPreview,undefined)
+  assert.equal((await call('/config',{runtime:preview,requestOrigin:'https://treino.rvfisiologista.com.br'})).body.commercialCheckoutPreview,undefined)
+  assert.equal((await createCommercial(preview,customer,publicApp)).status,503)
+  assert.equal((await createCommercial(preview,customer,app,'https://treino.rvfisiologista.com.br')).status,503)
+  const otherBuyer=await login('commercial-other',preview)
+  assert.equal((await createCommercial(preview,otherBuyer,app)).status,503)
+  assert.equal((await createCommercial(preview,null,app)).status,401)
+  assert.equal((await call('/account',{runtime:preview,cookie:customer})).body.account.commercialCheckoutPreviewEligible,true)
+  assert.equal((await call('/account',{runtime:preview,cookie:otherBuyer})).body.account.commercialCheckoutPreviewEligible,undefined)
+  id='1002';merchantId='2002';preference=seller+'-8ba1cd51-ea20-4cbf-ac66-20d2d0f4f67a'
+  const privateOrder=await createCommercial(preview,customer,app)
+  assert.equal(privateOrder.status,201)
+  assert.equal(privateOrder.body.order.amountCents,49900)
   await db.prepare("update lesson_records set published=json_set(published,'$.editorialReviewed',json('true')) where day=30").run()
   const assignLastMedia=media=>db.prepare("update lesson_records set published=json_set(published,'$.mediaId',?) where day=30").bind(media).run()
   await assignLastMedia('fixture-video-1')
@@ -161,12 +178,13 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   const paused={...commercialEnv,PUBLIC_SALES_ENABLED:'false'}
   assert.equal((await call('/config',{runtime:paused})).body.salesEnabled,false)
   assert.equal((await createCommercial(paused)).status,503)
-  assert.equal((await call('/config',{runtime:commercialEnv})).body.salesEnabled,true)
+  assert.equal((await call('/config',{runtime:commercialEnv,handler:publicApp})).body.salesEnabled,true)
+  assert.equal((await call('/config',{runtime:{...preview,PUBLIC_SALES_ENABLED:'true'}})).body.salesEnabled,false,'a prévia não pode abrir vendas públicas')
   assert.equal((await call('/config',{runtime:commercialEnv})).body.testCheckout,undefined)
-  id='1002';merchantId='2002';preference=seller+'-8ba1cd51-ea20-4cbf-ac66-20d2d0f4f67a'
   const commercialOrder=await createCommercial()
   assert.equal(commercialOrder.status,201)
   const liveId=commercialOrder.body.order.id
+  assert.equal(liveId,privateOrder.body.order.id)
   assert.equal(commercialOrder.body.order.amountCents,49900)
   assert.equal(commercialOrder.body.order.test,false)
   assert.equal(draft.items[0].unit_price,499)

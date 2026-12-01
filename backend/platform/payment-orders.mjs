@@ -11,6 +11,7 @@ const ORDER_FIELDS=`select o.*,c.seller_id,c.buyer_id,c.preference_id,c.expires_
  from platform_orders o join platform_payment_checkouts c on c.order_id=o.id where o.provider=?`
 
 export const isTestBuyer=(session,settings)=>settings.test&&session.user.kind==='validation'&&session.user.email===settings.email&&session.roles.includes('student')
+export const isCommercialBuyer=session=>session.user.kind==='commercial'&&session.roles.includes('student')&&!session.isAdmin
 const buyerBinding=(settings,user)=>settings.test?settings.buyer:user
 const identityKind=settings=>settings.test?'validation':'commercial'
 const findOrder=(db,id,userId,now,settings)=>db.prepare(ORDER_FIELDS+' and o.id=? and o.user_id=?').bind(now,now,settings.provider,id,userId).first()
@@ -157,13 +158,13 @@ export async function paymentNotification(request,env,settings,now,fetchImpl,ctx
  return{ok:true}
 }
 
-export async function paymentOrderRoute(request,env,settings,now,fetchImpl,ctx,response,salesReady){
+export async function paymentOrderRoute(request,env,settings,now,fetchImpl,ctx,response,canCreateOrder){
  const session=await authenticate(request,env,now)
- const eligible=settings.test?isTestBuyer(session,settings):session.user.kind==='commercial'&&session.roles.includes('student')&&!session.isAdmin
+ const eligible=settings.test?isTestBuyer(session,settings):isCommercialBuyer(session)
  if(!eligible)fail(403,'PAYMENT_ACCOUNT_REQUIRED','Esta conta não pode iniciar o pagamento.')
  const {pathname}=new URL(request.url)
  if(pathname==='/api/orders'&&request.method==='POST'){
-  if(!settings.test&&!await salesReady())fail(503,'SALES_DISABLED','As inscrições estão em preparação.')
+  if(!settings.test&&!await canCreateOrder(session))fail(503,'SALES_DISABLED','As inscrições estão em preparação.')
   return response({ok:true,order:await createOrder(request,env,session,now,settings,fetchImpl)},201)
  }
  const match=pathname.match(/^\/api\/orders\/([\w-]+)(?:\/(checkout|reconcile))?$/)

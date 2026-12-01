@@ -12,11 +12,11 @@ import {requestRecovery,verifyRecovery} from './recovery.mjs'
 import {emailProvider} from './email.mjs'
 import {acceptRegistration,registrationOrigin,requestRegistration} from './registration.mjs'
 import {commercialPaymentSettings,testPaymentSettings,TEST_AMOUNT_CENTS} from './mercado-pago.mjs'
-import {isTestBuyer,paymentNotification,paymentOrderRoute,retryPaymentWelcome} from './payment-orders.mjs'
+import {isCommercialBuyer,isTestBuyer,paymentNotification,paymentOrderRoute,retryPaymentWelcome} from './payment-orders.mjs'
 import {studentCourses,studentCourse,lessonMedia,lessonCover,courseCover,lessonProgress} from './courses.mjs'
 const response=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow',...headers}})
 // Resolve the clock per request; tests may inject an explicit clock.
-export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,registrationFetch=fetch}={}){
+export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,registrationFetch=fetch,allowCheckoutPreview=false}={}){
  return{async fetch(request,env,ctx){
   try{
    requireSetup(env)
@@ -25,19 +25,27 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
    const paymentSettings=candidate?.origin===url.origin?candidate:commercialPaymentSettings(env)
    let catalogPromise
    const getPublished=()=>catalogPromise??=(publishedContent(env))
-   const salesReady=async()=>{
-    if(!paymentSettings||paymentSettings.test||env.PUBLIC_SALES_ENABLED!=='true'||!administration||!env.VIDEOS||
-      registrationOrigin(env)!==paymentSettings.origin||emailProvider(env,'payment')!=='resend')return false
+   const commercialReady=paymentSettings&&!paymentSettings.test&&administration&&env.VIDEOS&&
+     registrationOrigin(env)===paymentSettings.origin&&emailProvider(env,'payment')==='resend'
+   const previewBuyer=allowCheckoutPreview&&env.MP_COMMERCIAL_PREVIEW_ENABLED==='true'&&env.PUBLIC_SALES_ENABLED==='false'&&commercialReady&&
+     url.origin===paymentSettings.origin&&url.hostname.endsWith('.workers.dev')&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.REGISTRATION_PREVIEW_EMAIL||'')
+     ?env.REGISTRATION_PREVIEW_EMAIL:null
+   const isPreviewBuyer=session=>!!previewBuyer&&isCommercialBuyer(session)&&session.user.email===previewBuyer
+   const catalogReady=async(reviewRequired)=>{
+    if(!commercialReady)return false
     const {course,lessons,items}=await getPublished()
     return course.priceCents===paymentSettings.amountCents&&course.currency==='BRL'&&course.accessDurationDays===365&&
-      items.length===30&&new Set(items.map(item=>item.key)).size===30&&lessons.every(lesson=>lesson.published&&lesson.editorialReviewed===true)
+      items.length===30&&new Set(items.map(item=>item.key)).size===30&&(!reviewRequired||lessons.every(lesson=>lesson.editorialReviewed===true))
    }
+   const salesReady=async()=>!allowCheckoutPreview&&env.PUBLIC_SALES_ENABLED==='true'&&await catalogReady(true)
+   const previewReady=async()=>!!previewBuyer&&await catalogReady(false)
+   const canCreateOrder=async session=>await salesReady()||(isPreviewBuyer(session)&&await previewReady())
    if(paymentSettings&&path==='/api/webhooks/mercadopago'&&request.method==='POST')return response(await paymentNotification(request,env,paymentSettings,time,paymentFetch,ctx))
    if(!['GET','HEAD'].includes(request.method)&&!String(env.PREVIEW_ORIGINS||'').split(',').filter(Boolean).includes(request.headers.get('origin')))fail(403,'ORIGIN_REJECTED','Origem não autorizada.')
    if(path==='/api/config'&&request.method==='GET'){
     await db.prepare('select count(*) as n from identity_metadata').first()
     const product=administration?(await getPublished()).course:{title:'RV 30',priceCents:49900,currency:'BRL',accessDurationDays:365}
-    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled:await salesReady(),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
+    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled:await salesReady(),...(await previewReady()?{commercialCheckoutPreview:true}:{}),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
    }
    if(path==='/api/auth/login'&&request.method==='POST'){
     const result=await login(request,env,await readQaBody(request),time)
@@ -60,10 +68,10 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
     return response({ok:true},200,{'Set-Cookie':sessionCookie('',0)})
    }
    if(path.startsWith('/api/auth/'))fail(503,'PUBLIC_AUTH_PENDING','O cadastro público continua fechado. Use o convite enviado pela equipe ou a recuperação por código.')
-   if(paymentSettings&&(path==='/api/orders'||path.startsWith('/api/orders/')))return await paymentOrderRoute(request,env,paymentSettings,time,paymentFetch,ctx,response,salesReady)
+   if(paymentSettings&&(path==='/api/orders'||path.startsWith('/api/orders/')))return await paymentOrderRoute(request,env,paymentSettings,time,paymentFetch,ctx,response,canCreateOrder)
    if(path.startsWith('/api/orders')||path.startsWith('/api/webhooks'))fail(503,'SALES_DISABLED','Vendas reais continuam desativadas. Nenhum pagamento é registrado neste ambiente.')
    const session=await authenticate(request,env,time),user=session.user
-   if(path==='/api/account'&&request.method==='GET')return response({ok:true,isAdmin:session.isAdmin,roles:session.roles,account:{id:user.id,email:user.email,name:user.name,status:user.status,roles:session.roles,testAccount:user.kind==='validation',...(paymentSettings&&isTestBuyer(session,paymentSettings)?{paymentTestEligible:true}:{}),identityVerification:user.verification_method,entitlements:session.hasAccess?['rv30']:[],access:session.enrollment?[{courseId:'rv30',status:session.enrollment.revoked?'revoked':session.hasAccess?'active':session.enrollment.expires_at<=time?'expired':'restricted',startsAt:new Date(session.enrollment.starts_at).toISOString(),expiresAt:new Date(session.enrollment.expires_at).toISOString(),source:session.enrollment.source}]:[]}})
+   if(path==='/api/account'&&request.method==='GET')return response({ok:true,isAdmin:session.isAdmin,roles:session.roles,account:{id:user.id,email:user.email,name:user.name,status:user.status,roles:session.roles,testAccount:user.kind==='validation',...(paymentSettings&&isTestBuyer(session,paymentSettings)?{paymentTestEligible:true}:{}),...(isPreviewBuyer(session)?{commercialCheckoutPreviewEligible:true}:{}),identityVerification:user.verification_method,entitlements:session.hasAccess?['rv30']:[],access:session.enrollment?[{courseId:'rv30',status:session.enrollment.revoked?'revoked':session.hasAccess?'active':session.enrollment.expires_at<=time?'expired':'restricted',startsAt:new Date(session.enrollment.starts_at).toISOString(),expiresAt:new Date(session.enrollment.expires_at).toISOString(),source:session.enrollment.source}]:[]}})
    if(path.startsWith('/api/admin/')){
     requireAdmin(session,time)
     if(administration)return await adminRoute(request,env,session,time,response)
