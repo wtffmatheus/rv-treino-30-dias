@@ -45,6 +45,10 @@
       document.querySelector('.secure-note strong').textContent = 'Mercado Pago · ambiente de teste'
       document.querySelector('.secure-note small').textContent = 'Use uma conta de comprador e um cartão de teste. Os dados do cartão ficam no Mercado Pago.'
     }
+    if (window.RVApi.salesEnabled) {
+      document.querySelector('.secure-note strong').textContent = 'Pagamento seguro pelo Mercado Pago'
+      document.querySelector('.secure-note small').textContent = 'Você informa os dados do pagamento no Mercado Pago. O acesso é liberado após a confirmação da compra.'
+    }
     if (commercialPreview) {
       document.querySelector('.secure-note strong').textContent = 'Mercado Pago · validação privada'
       document.querySelector('.secure-note small').textContent = 'Este checkout usa o ambiente produtivo. Confirmar o pagamento no Mercado Pago gera uma cobrança real.'
