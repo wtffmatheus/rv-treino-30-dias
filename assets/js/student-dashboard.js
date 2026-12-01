@@ -49,10 +49,18 @@
 
     const card = node('article', undefined, 'student-program glass')
     const heading = node('div', undefined, 'student-program-heading')
-    const logo = node('img'); logo.src = '/assets/brand/rv30-logo.png'; logo.alt = 'RV 30'; logo.width = 76; logo.height = 76
+    const brand = window.RV_COURSE_CONFIG.courses.find(course => course.id === (result.course.id ?? 'rv30'))?.brand
     const copy = node('div')
     copy.append(node('p', result.enrollment.source === 'owner_validation' ? 'ACESSO DE HOMOLOGAÇÃO' : 'SEU PROGRAMA', 'eyebrow'), node('h3', result.course.title))
-    heading.append(logo, copy); card.append(heading)
+    if (brand?.logoSquare) {
+      const logo = node('img')
+      logo.src = brand.logoSquare
+      logo.alt = ''
+      logo.width = 76
+      logo.height = 76
+      heading.append(logo)
+    }
+    heading.append(copy); card.append(heading)
     const statuses = { active: 'Matrícula ativa', revoked: 'Acesso revogado', expired: 'Acesso expirado', none: 'Sem matrícula', scheduled: 'Acesso com início agendado', restricted: 'Acesso em análise' }
     card.append(node('p', statuses[result.enrollment.status] || 'Acesso em análise', 'status-label'))
 

@@ -16,8 +16,20 @@
     article.style.setProperty('--i', String(index))
     article.dataset.courseId = course.id
     const media = node('div', null, 'course-card-media')
-    if (course.coverUrl) { const img = node('img'); img.src = course.coverUrl; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.addEventListener('error', () => img.remove()); media.append(img) }
-    else media.append(node('span', course.title.split(/\s+/).slice(0, 2).map(x => x[0]).join(''), 'course-card-initial'))
+    const brand = window.RV_COURSE_CONFIG.courses.find(program => program.id === course.id)?.brand
+    const initials = node('span', course.title.split(/\s+/).slice(0, 2).map(word => word[0]).join(''), 'course-card-initial')
+    const source = brand?.logoSquare || course.coverUrl
+    if (source) {
+      const img = node('img', null, brand?.logoSquare ? 'course-card-logo' : '')
+      img.src = source
+      img.alt = ''
+      img.loading = 'lazy'
+      img.decoding = 'async'
+      img.addEventListener('error', () => img.replaceWith(initials))
+      media.append(img)
+    } else {
+      media.append(initials)
+    }
     media.append(node('span', LABELS[course.status] || LABELS.none, 'course-pill course-pill--' + course.status + ' course-card-badge'))
     const body = node('div', null, 'course-card-body')
     body.append(node('h3', course.title))

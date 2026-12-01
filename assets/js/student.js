@@ -51,9 +51,10 @@
     grid.innerHTML = '<div class="course-empty">Nenhum programa está com acesso ativo nesta conta. Se você acabou de comprar, aguarde a confirmação do pagamento. O fim do prazo de acesso não exclui sua conta ou histórico. Em caso de dúvida, fale com a RV Fisiologia.</div>'
   } else {
     const summary = auth.courseProgressSummary('rv30')
+    const brand = window.RV_COURSE_CONFIG.courses.find(course => course.id === 'rv30')?.brand
     grid.innerHTML = items.map((id) => id === 'rv30' ? `
       <article class="my-course-card">
-        <div class="my-course-cover"><img src="/assets/brand/rv30-logo.png" alt="RV 30" width="160" height="160"><small>PROGRAMA DE 30 DIAS</small></div>
+        <div class="my-course-cover">${brand?.logoSquare ? `<img src="${brand.logoSquare}" alt="" width="160" height="160">` : ''}<small>PROGRAMA DE 30 DIAS</small></div>
         <div class="my-course-copy">
           <small>ACESSO LIBERADO</small>
           <h3>RV 30</h3>

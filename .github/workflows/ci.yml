@@ -18,6 +18,7 @@ on:
       - rv30-plataforma-integral-20261107
       - qa/rv30-playwright-e2e-20261121
       - feat/rv30-auth-cursos-20261122
+      - feat/rv30-branding
   pull_request:
     branches: [main]
 jobs:

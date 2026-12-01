@@ -1,6 +1,6 @@
-﻿# RV30 · acompanhamento da identidade visual
+# RV30 · acompanhamento da identidade visual
 
-## Estado em 01/12/2026
+## Primeiro checkpoint em 01/12/2026
 
 Objetivo: aplicar as duas imagens originais do RV30 às superfícies do programa. A marca institucional RV continua no login geral, na administração, na navegação e rodapés institucionais e no favicon/PWA.
 
@@ -21,3 +21,12 @@ Objetivo: aplicar as duas imagens originais do RV30 às superfícies do programa
 ## Arquivo criado
 
 docs/handoff/RV30_BRANDING_PROGRESS.md
+
+## Segundo checkpoint em 01/12/2026
+
+- Preparado o campo de identidade visual na configuração atual de cursos. O RV30 usa a imagem PNG já existente enquanto os WebP originais estão indisponíveis. O catálogo associa a imagem pelo ID do curso, com capa cadastrada ou iniciais para cursos sem logo. A imagem de produto mantém a proporção e a cor mesmo em cards de matrículas encerradas.
+- O catálogo e o resumo do RV30 carregam a configuração do programa. O cabeçalho geral continua exibindo a marca RV. O título de Meus cursos passa a identificar a plataforma.
+- Verificados npm test, lint, typecheck, build e dry-run do Worker. Chromium aprovou 29 testes de dashboard e fluxo com APIs simuladas. Capturas locais em cinco tamanhos com dados de fixture em output/qa-previews/branding.
+- Arquivos alterados nesta etapa: aluno.html, assets/css/cursos.css, assets/js/config.js, assets/js/student-courses.js, assets/js/student-dashboard.js, assets/js/student.js, tests/e2e/student-dashboard.spec.js gatilho da branch em .github/workflows/ci.yml e este registro.
+- Progresso estimado: 40%. Pendem os WebP originais, landing, checkout, página de aulas e metadados públicos. As confirmações de matrícula precisam de inspeção no contexto específico do RV30 após a chegada dos arquivos.
+- Consulta adicional encontrou zero arquivos com os nomes esperados nas pastas do perfil pesquisadas e no histórico local das refs Git. Próxima ação após recebimento: copiar e verificar os WebP, trocar as referências e testar a aplicação completa em prévia.

@@ -46,6 +46,9 @@
       {
         id: 'rv30',
         slug: 'rv30',
+        brand: {
+          logoSquare: '/assets/brand/rv30-logo.png'
+        },
         title: 'RV 30',
         tagline: 'Seu corpo. Seu ritmo. Sua evolução.',
         eyebrow: 'RV 30 · PROGRAMA DE TREINOS',
