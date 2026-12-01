@@ -8,7 +8,7 @@ async function fixture(page,{failure=false,revoked=false,catalog=false}={}){
   if(path==='/api/config')return json({ok:true,configured:true,qaOnly:true,platformMode:true,platformAdmin:catalog,salesEnabled:false})
   if(path==='/api/account')return json({ok:true,account:{id:'fixture',name:'Aluno <script>teste</script>',email:'fixture@example.test',status:'active',entitlements:revoked?[]:['rv30'],testAccount:true},isAdmin:false})
   if(path==='/api/student/courses'&&catalog){
-   const stats={status:'active',completedLessons:0,totalLessons:3,availableLessons:3}
+   const stats={status:'active',completedLessons:0,totalLessons:3,availableLessons:3,percent:0,expiresAt:'2027-11-07T15:00:00Z'}
    return json({ok:true,courses:[
     {...stats,id:'rv30',title:'RV Treino 30 Dias',href:'/curso/rv30'},
     {...stats,id:'mobilidade',title:'Mobilidade',href:'/curso/mobilidade',coverUrl:'/assets/brand/rosangela.webp'},
