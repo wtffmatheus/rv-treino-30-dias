@@ -30,3 +30,12 @@ docs/handoff/RV30_BRANDING_PROGRESS.md
 - Arquivos alterados nesta etapa: aluno.html, assets/css/cursos.css, assets/js/config.js, assets/js/student-courses.js, assets/js/student-dashboard.js, assets/js/student.js, tests/e2e/student-dashboard.spec.js gatilho da branch em .github/workflows/ci.yml e este registro.
 - Progresso estimado: 40%. Pendem os WebP originais, landing, checkout, página de aulas e metadados públicos. As confirmações de matrícula precisam de inspeção no contexto específico do RV30 após a chegada dos arquivos.
 - Consulta adicional encontrou zero arquivos com os nomes esperados nas pastas do perfil pesquisadas e no histórico local das refs Git. Próxima ação após recebimento: copiar e verificar os WebP, trocar as referências e testar a aplicação completa em prévia.
+
+## Validação da preparação do catálogo
+
+- Revisão de código em prévia: 72e1736f0675a3a0d64d03ca1637f2a11b3c7d39, sobre os checkpoints 0c7c8d3 e cec92d4.
+- Uma revisão visual detectou interseção do indicador de matrícula com a logo. A revisão 72e1736 reserva espaço acima da imagem e acrescenta a verificação geométrica ao teste responsivo.
+- Vercel READY para a revisão 72e1736: dpl_2gCdPn1fZn5Ekd45LNXgY2SsSG3n. Prévia protegida: https://rv-treino-30-dias-98fsxtct2-matheus-silvas-projects-feb13148.vercel.app/meus-cursos.
+- Chromium na prévia com respostas de API simuladas: logo provisória carregada, capa e iniciais nos cursos sem marca, cabeçalho institucional, imagem sem filtros e com proporção preservada, sem sobreposição e sem rolagem horizontal de 320 a 1920 px. Cinco capturas e montagem inspecionada em output/qa-previews/branding/preview.
+- GitHub Actions desta revisão: https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46589013431. Aprovado. Depois do CI, a mesma prévia foi conferida novamente. A landing e o login também exibiram a marca institucional e o favicon original.
+- A busca em 95 arquivos ZIP com nomes associados a RV ou identidade visual também não encontrou o pacote ou as duas entradas solicitadas. Nenhum arquivo de imagem foi adicionado. Próxima ação dependente do envio: aplicar os originais na landing, catálogo, checkout, área e aulas do programa, metadados e confirmações de matrícula aplicáveis e cumprir o ciclo de validação.
