@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#071621"><meta name="color-scheme" content="light">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="robots" content="noindex,nofollow">
   <title>Política de Privacidade — RV 30 · RV Fisiologia</title>
   <meta name="description" content="Quais dados o RV 30 trata, para quê, com quais fornecedores, por quanto tempo e como exercer os seus direitos pela LGPD.">
   <link rel="canonical" href="https://treino.rvfisiologista.com.br/privacidade">
@@ -33,7 +34,7 @@
     <article class="legal-doc" data-legal-document="politica-de-privacidade" data-legal-version="0.9.0">
       <p class="legal-kicker">Documento jurídico · RV 30</p>
       <h1>Política de Privacidade</h1>
-      <dl class="legal-meta"><div><dt>Versão</dt><dd>0.9.0 (minuta)</dd></div><div><dt>Última atualização</dt><dd><time datetime="2026-11-29">29 de novembro de 2026</time></dd></div><div><dt>Base</dt><dd>Lei nº 13.709/2018 (LGPD)</dd></div></dl>
+      <dl class="legal-meta"><div><dt>Versão</dt><dd>0.9.0 (minuta)</dd></div><div><dt>Última atualização</dt><dd><time datetime="2026-12-01">29 de novembro de 2026</time></dd></div><div><dt>Base</dt><dd>Lei nº 13.709/2018 (LGPD)</dd></div></dl>
       <p class="legal-status" role="note"><strong>Minuta em revisão.</strong> Este texto descreve o funcionamento atual do sistema e aguarda revisão por advogado habilitado, a identificação do controlador e a definição do canal de privacidade marcados como pendentes.</p>
 
       <section class="legal-summary" aria-labelledby="resumo"><h2 id="resumo">Resumo</h2><ul>
@@ -84,12 +85,12 @@
       </ul>
 
       <h2 id="compartilhamento">6. Fornecedores e compartilhamento</h2>
-      <p>Não vendemos dados pessoais. Compartilhamos dados apenas com os fornecedores necessários para o serviço funcionar, que os tratam em nosso nome e conforme nossas instruções:</p>
+      <p>Não vendemos dados pessoais. Para operar o serviço, usamos os fornecedores descritos abaixo. O intermediador de pagamento também trata os dados informados em seu próprio ambiente conforme sua política.</p>
       <div class="legal-table-wrap"><table class="legal-table"><caption>Fornecedores em uso</caption><thead><tr><th scope="col">Fornecedor</th><th scope="col">Função</th><th scope="col">Dados envolvidos</th></tr></thead><tbody>
         <tr><td>Vercel</td><td>Hospedagem do site e encaminhamento das requisições à plataforma</td><td>Dados que trafegam nas requisições, incluindo endereço IP</td></tr>
         <tr><td>Cloudflare</td><td>Execução da plataforma, banco de dados, armazenamento privado dos vídeos, proteção da área interna da equipe e envio de e-mails</td><td>Dados da conta, da matrícula, do uso das aulas e do atendimento</td></tr>
-        <tr><td>Resend</td><td>Envio de e-mails de convite, boas-vindas e recuperação de senha</td><td>Nome, e-mail e conteúdo da mensagem</td></tr>
-        <tr><td>Mercado Pago</td><td>Intermediação do pagamento (integração em homologação)</td><td>Identificador e valor do pedido. Os dados que você informa no ambiente do intermediador são tratados por ele, conforme a política dele.</td></tr>
+        <tr><td>Resend</td><td>Envio de e-mails de confirmação de cadastro, convite, boas-vindas e recuperação de senha</td><td>Nome, e-mail e conteúdo da mensagem</td></tr>
+        <tr><td>Mercado Pago</td><td>Intermediação do pagamento</td><td>Identificador, valor do pedido e e-mail da conta. Os dados que você informa no ambiente do intermediador são tratados por ele, conforme a política dele.</td></tr>
       </tbody></table></div>
       <p>Também podemos compartilhar dados com autoridades, quando houver obrigação legal ou ordem judicial. Se trocarmos ou incluirmos um fornecedor, esta tabela será atualizada.</p>
 
@@ -99,8 +100,8 @@
       <h2 id="retencao">8. Por quanto tempo guardamos</h2>
       <div class="legal-table-wrap"><table class="legal-table"><caption>Prazos de retenção</caption><thead><tr><th scope="col">Dados</th><th scope="col">Prazo</th></tr></thead><tbody>
         <tr><td>Sessão de login</td><td>Até 1 hora, encerrada após 30 minutos sem uso ou no logout</td></tr>
-        <tr><td>Endereço IP para limitar tentativas</td><td>Janela de 15 minutos</td></tr>
-        <tr><td>Links de convite e códigos de recuperação</td><td>Válidos por até 72 horas (convite) e 10 minutos (código), com uso único</td></tr>
+        <tr><td>Chave derivada para limitar tentativas</td><td>Janela de 15 minutos. O descarte do contador expirado ocorre na rotina de limpeza.</td></tr>
+        <tr><td>Links de convite e códigos de recuperação</td><td>Válidos por até 72 horas para convite enviado por e-mail, 30 minutos para link de cadastro ou convite gerado no painel e 10 minutos para código de recuperação. São de uso único.</td></tr>
         <tr><td>Eventos de login, logout, convite e recuperação</td><td>90 dias</td></tr>
         <tr><td>Eventos detalhados de reprodução das aulas</td><td>90 dias</td></tr>
         <tr><td>Totais diários de tempo de aula</td><td>400 dias</td></tr>
@@ -108,10 +109,10 @@
         <tr><td>Pedidos, pagamentos e reembolsos</td><td>Pelo prazo exigido pela legislação fiscal e contábil <mark class="legal-pending">[pendente: prazo validado por contador]</mark></td></tr>
         <tr><td>Registros de aceite dos documentos</td><td>Durante o contrato e pelo prazo para defesa de direitos <mark class="legal-pending">[pendente: prazo validado por advogado]</mark></td></tr>
       </tbody></table></div>
-      <p>Hoje o RV 30 não mantém um registro próprio de acessos com endereço IP. Os provedores de hospedagem podem manter registros técnicos conforme as políticas deles.</p>
+      <p>A aplicação usa uma chave derivada do endereço IP para limitar tentativas. Os provedores podem manter registros técnicos de acesso. A retenção desses registros e a aplicação do art. 15 do Marco Civil da Internet serão verificadas na revisão desta minuta.</p>
 
       <h2 id="exclusao">9. Exclusão e anonimização</h2>
-      <p>Você pode pedir a exclusão da sua conta e dos seus dados pelo canal de privacidade. Confirmaremos a sua identidade pelo e-mail da conta antes de agir. Os dados serão eliminados ou anonimizados, exceto os que a lei permite manter (LGPD, art. 16), como registros de compra para obrigações fiscais e registros necessários para defesa de direitos. Esses dados ficam guardados com acesso restrito e são eliminados ao fim do prazo. Excluir a conta encerra o acesso ao programa e não gera reembolso fora do prazo de arrependimento.</p>
+      <p>Você pode pedir a exclusão da sua conta e dos seus dados pelo canal de privacidade. Confirmaremos a sua identidade pelo e-mail da conta antes de agir. Os dados serão eliminados ou anonimizados, exceto os que a lei permite manter (LGPD, arts. 7º, 15 e 16, conforme a finalidade e o caso), como registros de compra exigidos por obrigações fiscais. Esses dados ficam guardados com acesso restrito e são eliminados ao fim do prazo. Excluir a conta encerra o acesso ao programa e não gera reembolso fora do prazo de arrependimento.</p>
 
       <h2 id="seguranca">10. Segurança da informação</h2>
       <ul>
@@ -131,7 +132,7 @@
       <p>Se ocorrer um incidente de segurança que possa causar risco ou dano relevante, comunicaremos a ANPD e as pessoas afetadas em até 3 dias úteis, conforme a Resolução CD/ANPD nº 15/2024. A comunicação vai explicar o que aconteceu, quais dados foram afetados, os riscos e as medidas adotadas. Também mantemos um registro interno dos incidentes.</p>
 
       <h2 id="menores">13. Menores de idade</h2>
-      <p>O RV 30 é destinado a maiores de 18 anos e não coleta intencionalmente dados de crianças ou adolescentes. Se identificarmos uma conta de menor de idade, a conta será encerrada e os dados serão eliminados, observado o item 9.</p>
+      <p>O RV 30 é destinado a maiores de 18 anos e não coleta intencionalmente dados de crianças ou adolescentes. Se identificarmos uma conta de menor de idade, o acesso e a destinação dos dados serão avaliados conforme o melhor interesse, as obrigações aplicáveis e o item 9.</p>
 
       <h2 id="cookies">14. Cookies e armazenamento no navegador</h2>
       <p>Usamos somente o cookie de sessão necessário e itens de armazenamento local. Itens opcionais dependem da sua escolha. Os detalhes e a central de preferências estão na <a href="/politica-de-cookies">Política de Cookies</a>.</p>
@@ -139,7 +140,7 @@
       <h2 id="versoes">15. Atualizações e versões</h2>
       <p>Esta política será atualizada quando o sistema, os fornecedores ou a legislação mudarem. Mudanças relevantes serão avisadas na plataforma e por e-mail antes de entrarem em vigor.</p>
       <div class="legal-table-wrap"><table class="legal-table"><caption>Histórico de versões da Política de Privacidade</caption><thead><tr><th scope="col">Versão</th><th scope="col">Data</th><th scope="col">Situação</th><th scope="col">Alterações</th></tr></thead><tbody>
-        <tr><td>0.9.0</td><td>29/11/2026</td><td>Minuta, sem vigência</td><td>Reescrita a partir do levantamento dos dados efetivamente tratados pelo sistema, com fornecedores, bases legais e prazos.</td></tr>
+        <tr><td>0.9.0</td><td>01/12/2026</td><td>Minuta, sem vigência</td><td>Reescrita a partir do levantamento dos dados efetivamente tratados pelo sistema, com fornecedores, bases legais e prazos.</td></tr>
         <tr><td>Versão de teste</td><td>07/11/2026</td><td>Substituída, sem vigência</td><td>Texto provisório da fase de preparação.</td></tr>
       </tbody></table></div>
     </article>

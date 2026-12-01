@@ -25,7 +25,7 @@ async function run() {
     const db = await mf.getD1Database('QA_DB')
     for (const file of schemas) for (const sql of fs.readFileSync(path.join(root, file), 'utf8').replace(/--[^\n]*/g, '').split(';').filter((x) => x.trim())) await db.prepare(sql).run()
     await db.prepare("insert into qa_users(id,email,name,created_at) values('u1','aluno@example.test','Aluno Fixture',0)").run()
-    const env = { QA_DB: db, LEGAL_ALLOW_DRAFT: 'true' }
+    const env = { QA_DB: db, LEGAL_ALLOW_DRAFT: 'true', LEGAL_CAPTURE_REQUEST_METADATA: 'true' }
     const session = { user: { id: 'u1' } }
     const shown = registry.documents.filter((doc) => doc.acceptance && doc.acceptance !== 'marketing').map(({ id, version, sha256 }) => ({ id, version, sha256 }))
     const valid = { groups: { contrato: true, saude: true, aviso: true }, documents: shown, marketingOptIn: false, shownAt: '2026-11-29T12:00:00.000Z' }

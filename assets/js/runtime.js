@@ -35,11 +35,12 @@
     if (!Object.keys(found).length || !consent.has('attribution')) return
     try { sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(found)) } catch {}
   }
-  persistAttribution()
-  document.addEventListener('rv:consent-change', () => {
+  function applyAttributionPreference() {
     if (consent.has('attribution')) return persistAttribution()
     try { sessionStorage.removeItem(ATTRIBUTION_KEY); sessionStorage.removeItem(EVENTS_KEY) } catch {}
-  })
+  }
+  applyAttributionPreference()
+  document.addEventListener('rv:consent-change', applyAttributionPreference)
 
   function attribution() {
     if (!consent.has('attribution')) return {}
@@ -60,10 +61,6 @@
       rememberEvent(name,data)
       window.dataLayer = window.dataLayer || []
       window.dataLayer.push({event:name,...data})
-      if (typeof window.fbq === 'function') {
-        const map={PageView:'PageView',ViewContent:'ViewContent',InitiateCheckout:'InitiateCheckout',Purchase:'Purchase'}
-        if (map[name]) window.fbq('track',map[name],data)
-      }
     }
   }
 

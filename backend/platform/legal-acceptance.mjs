@@ -65,8 +65,9 @@ export function legalAcceptanceStatements(env, session, input, {request=null, co
  if (typeof userId !== 'string' || !userId) fail(401,'AUTH_REQUIRED','Entre em sua conta para continuar.')
  const accepted = validateLegalAcceptance(input, {allowDraft: draftAllowed(env)})
  const db = env.QA_DB
- const ip = request?.headers?.get('CF-Connecting-IP')?.slice(0,64) || null
- const userAgent = request?.headers?.get('User-Agent')?.slice(0,256) || null
+ const metadata = env.LEGAL_CAPTURE_REQUEST_METADATA === 'true' ? request?.headers : null
+ const ip = metadata?.get('CF-Connecting-IP')?.slice(0,64) || null
+ const userAgent = metadata?.get('User-Agent')?.slice(0,256) || null
  const statements = []
  for (const record of accepted.records) {
   statements.push(db.prepare('insert or ignore into legal_document_versions(document_id,version,title,content_sha256,status,registered_at) values(?,?,?,?,?,?)')
