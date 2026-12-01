@@ -77,6 +77,9 @@ test('Catálogo associa a marca apenas ao programa correspondente',async({page})
   await expect(rv30).toHaveCSS('filter','none')
   await expect.poll(()=>rv30.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+  const bounds=await rv30.boundingBox()
+  const status=await catalog.locator('[data-course-id="rv30"] .course-card-badge').boundingBox()
+  expect(bounds.y).toBeGreaterThanOrEqual(status.y+status.height)
   if(process.env.RV_BRANDING_SCREENSHOTS==='1'&&captures.has(width)){
    await page.screenshot({path:`output/qa-previews/branding/catalogo-${width}.png`,fullPage:true})
   }
