@@ -74,3 +74,19 @@ Em 01/12/2026, o proprietário forneceu as duas artes em PNG. Os arquivos WebP f
 - Quadrada: public/rv30/logo-quadrada.webp, 1254 × 1254, RGBA, 269982 bytes, SHA-256 b2a466551f7efe9e06e46e57d98d3829bb6500888ae4803656b12e822782ae2f.
 - Removidas as caixas atrás das logos na landing e no checkout, preservado o contraste com o retrato e ajustadas as escalas nos componentes compactos. A identidade institucional continua na navegação geral, no login e no favicon. A edição ficou restrita à apresentação.
 - Validação local em Chromium: cinco telas, nove larguras entre 320 e 1920 px, 25 capturas. Conferidos alpha, proporções, carregamento das duas imagens, ausência das caixas, ausência de rolagem horizontal e sobreposição com o bloco de oferta. Lint, typecheck, build, dry-run do Worker e 52 testes de navegador passaram.
+
+### Prompts das versões selecionadas
+
+Horizontal
+
+> This is flat vector-like logo typography, not a photograph; perform a precise clean color-key cutout of the provided image. The original off-black field is entirely unwanted background, including in the open spaces between the R and V, inside the R and 0 counters, and throughout the inside of the woman's hair/face/body silhouette. There should be zero residual alpha and zero whitespeckling in the flat black negative spaces. Infer the mask from source brightness: all flat pixels near RGB 0–35 are fully transparent, and preserve the coherent original high-contrast white and cyan artwork with smooth antialiasing only along the boundaries. Every opaque element is solid and coherent; no holes in white/cyan glyphs, haze, scratch noise, false specks, gloss, gray edges, or variation in opacity within a glyph. Keep the visual exactly the same, only isolate the actual parts of the mark. Preserve its clear exact words "RV30" and "DESAFIO 30 DIAS".
+
+Quadrada
+
+> Retouch the provided exact logo like a vector logo cleanup. All solid white or turquoise shapes have perfectly clean smooth coherent edges. Trace accurately the inner existing outlines of the white and turquoise arcs, the woman's contour, the original RV30 text and exact subtitle "DESAFIO 30 DIAS". Discard all outer jagged glows, noisy haze, speckling, and all skinny secondary offsets. Use real transparent alpha for all negative space including letter counters and the large empty area inside the arcs. Preserve colors, architecture, and lettering precisely. The result must be crisp commercial-grade, with clean antialiasing only within 1–2 pixels of the boundaries, no pixel dust, no partial-alpha ghost contours, no mottling or glow around the real shapes.
+
+### Evidências da revisão
+
+- Código no commit f534afa26e7f983b57cd215b9464a0f52233d248 da branch feat/rv30-branding. npm test e GitHub Actions aprovados em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46751698928.
+- Prévia protegida READY dpl_dAk69uXsceiwPtHXAWX9oG64iLCb. Após o CI, Chromium verificou cinco telas em nove larguras e o alpha dos WebP servidos. Capturas em output/qa-previews/branding/transparente-preview. As telas com conta e confirmação usaram dados de teste.
+- Prévia em https://rv-treino-30-dias-5bfse6dz2-matheus-silvas-projects-feb13148.vercel.app/. Sem promoção para produção.
