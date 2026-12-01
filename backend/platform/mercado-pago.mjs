@@ -30,7 +30,7 @@ export function commercialPaymentSettings(env){
  let site
  try{site=new URL(origin)}catch{return null}
  if(site.protocol!=='https:'||site.href!==site.origin+'/'||!String(env.PREVIEW_ORIGINS||'').split(',').includes(site.origin))return null
- return{token,seller,secret,origin:site.origin,test:false,provider:'mercado_pago',amountCents:accessTerms.PRICE_CENTS}
+ return{token,seller,secret,origin:site.origin,test:false,provider:'mercado_pago',amountCents:accessTerms.PRICE_CENTS,keepValidationAccounts:env.KEEP_VALIDATION_ACCOUNTS==='true'}
 }
 
 async function requestProvider(fetchImpl,settings,url,options={}){

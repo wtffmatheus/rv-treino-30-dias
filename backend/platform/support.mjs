@@ -1,14 +1,14 @@
 import {fail,rateLimit} from './auth.mjs'
-import {accountKind,text,audit} from './admin-common.mjs'
+import {accountKinds,text,audit} from './admin-common.mjs'
 async function allowedThread(env,session,id,admin){
- const row=await env.QA_DB.prepare('select t.* from support_threads t join identity_metadata m on m.user_id=t.user_id where t.id=? and m.kind=?').bind(id,accountKind(env)).first()
+ const row=await env.QA_DB.prepare('select t.* from support_threads t join identity_metadata m on m.user_id=t.user_id where t.id=? and m.kind in (?,?)').bind(id,...accountKinds(env)).first()
  if(!row||(!admin&&row.user_id!==session.user.id))fail(404,'THREAD_NOT_FOUND','Atendimento não localizado.');return row
 }
 export async function supportList(env,session,admin,url){
  const status=url.searchParams.get('status')||'all',term=text(url.searchParams.get('q')||'','a busca',120).toLowerCase()
  if(!['all','open','answered','resolved','unread'].includes(status))fail(400,'FILTER_INVALID','Confira o filtro de atendimento.')
  const marker=admin?'admin_read_at':'student_read_at',sender=admin?'student':'admin'
- const rows=await env.QA_DB.prepare(`select t.*,u.name as student_name,(select count(*) from support_messages x where x.thread_id=t.id and x.sender_role=? and x.at>t.${marker}) as unread from support_threads t join qa_users u on u.id=t.user_id join identity_metadata m on m.user_id=t.user_id where m.kind=? and (?=1 or t.user_id=?) and (?='' or instr(lower(t.subject),?)>0 or (?=1 and instr(lower(u.name),?)>0)) and (? in('all','unread') or t.status=?) order by t.updated_at desc limit 100`).bind(sender,accountKind(env),admin?1:0,session.user.id,term,term,admin?1:0,term,status,status).all()
+ const rows=await env.QA_DB.prepare(`select t.*,u.name as student_name,(select count(*) from support_messages x where x.thread_id=t.id and x.sender_role=? and x.at>t.${marker}) as unread from support_threads t join qa_users u on u.id=t.user_id join identity_metadata m on m.user_id=t.user_id where m.kind in (?,?) and (?=1 or t.user_id=?) and (?='' or instr(lower(t.subject),?)>0 or (?=1 and instr(lower(u.name),?)>0)) and (? in('all','unread') or t.status=?) order by t.updated_at desc limit 100`).bind(sender,...accountKinds(env),admin?1:0,session.user.id,term,term,admin?1:0,term,status,status).all()
  return{ok:true,threads:rows.results.filter(x=>status!=='unread'||x.unread>0),limit:100}
 }
 export async function supportRead(env,session,id,admin,now){

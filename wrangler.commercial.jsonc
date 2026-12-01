@@ -1,0 +1,53 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rv30-platform-staging",
+  "account_id": "d0636456db3515c826fdc78467f5c899",
+  "main": "backend/platform/entry.mjs",
+  "compatibility_date": "2026-11-07",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "QA_DB",
+      "database_name": "rv30-platform-staging",
+      "database_id": "83d1c103-36b9-47c7-b5e5-fe9d1b08b2ea"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "VIDEOS",
+      "bucket_name": "rv30-videos-private"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "vars": {
+    "PLATFORM_ENV": "production",
+    "EMAIL_FROM": "RV Treino 30 Dias <nao-responda@avisos.rvfisiologista.com.br>",
+    "EMAIL_ASSET_ORIGIN": "https://treino.rvfisiologista.com.br",
+    "EMAIL_DELIVERY_ENABLED": "true",
+    "EMAIL_INVITATIONS_ENABLED": "true",
+    "PLATFORM_ADMIN_ENABLED": "true",
+    "PUBLIC_SITE_URL": "https://treino.rvfisiologista.com.br",
+    "PUBLIC_REGISTRATION_ENABLED": "true",
+    "PUBLIC_REGISTRATION_ORIGIN": "https://treino.rvfisiologista.com.br",
+    "MP_COMMERCIAL_WELCOME_ENABLED": "true",
+    "PUBLIC_SALES_ENABLED": "true",
+    "KEEP_VALIDATION_ACCOUNTS": "true",
+    "PUBLIC_EDITORIAL_REVIEW_REQUIRED": "false"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
+}

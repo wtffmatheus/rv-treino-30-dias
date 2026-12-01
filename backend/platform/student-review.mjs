@@ -1,5 +1,5 @@
 import {fail} from './auth.mjs'
-import {accountKind,adminWrite,findUser,text} from './admin-common.mjs'
+import {adminWrite,findUser,text} from './admin-common.mjs'
 
 const manual = "from audit_events where subject_id=u.id and entity='student' and action='student_payment_verified'"
 const hasPaymentHistory = `(exists(select 1 from platform_orders where user_id=u.id)
@@ -46,7 +46,7 @@ export async function verifyStudentPayment(env,session,id,input,now){
   select ?,?,'student',u.id,'student_payment_verified','{}',?
   ${studentAccount} and u.id<>? and ${isStudent} and not exists(select 1 ${manual})
   and not ${hasPaymentHistory}`)
-  .bind(crypto.randomUUID(),session.user.id,now,id,accountKind(env),session.user.id).run()
+  .bind(crypto.randomUUID(),session.user.id,now,id,user.kind,session.user.id).run()
  if(!result.meta.changes&&!(await studentReview(db,user)).verifiedAt)
   fail(409,'PAYMENT_REVIEW_UNAVAILABLE','Esta conta já tem histórico de pagamento ou não pode ser validada manualmente.')
  return {ok:true}
@@ -72,7 +72,7 @@ export async function deleteTestStudent(env,session,id,input,now){
    select ?,?,'student',u.id,'student_test_deleted','{}',?
    ${studentAccount} and m.kind='validation' and u.id<>? and ${isStudent}
    and not exists(select 1 ${manual}) and not ${hasPaymentHistory} and not ${hasStaffHistory}`)
-   .bind(claim,session.user.id,now,id,accountKind(env),session.user.id),
+   .bind(claim,session.user.id,now,id,user.kind,session.user.id),
   db.prepare(`delete from audit_events where actor_id=? and entity='support' and action in ('support_created','support_reply')
    and (subject_id=? or subject_id in (select id from support_threads where user_id=?)) and ${approved}`).bind(id,id,id,claim),
   db.prepare(`delete from support_messages where thread_id in (select id from support_threads where user_id=?) and ${approved}`).bind(id,claim),

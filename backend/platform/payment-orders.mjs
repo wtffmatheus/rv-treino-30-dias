@@ -11,9 +11,9 @@ const ORDER_FIELDS=`select o.*,c.seller_id,c.buyer_id,c.preference_id,c.expires_
  from platform_orders o join platform_payment_checkouts c on c.order_id=o.id where o.provider=?`
 
 export const isTestBuyer=(session,settings)=>settings.test&&session.user.kind==='validation'&&session.user.email===settings.email&&session.roles.includes('student')
-export const isCommercialBuyer=session=>session.user.kind==='commercial'&&session.roles.includes('student')&&!session.isAdmin
+export const isCommercialBuyer=(session,settings)=>paymentAccountKinds(settings).includes(session.user.kind)&&session.roles.includes('student')&&!session.isAdmin
 const buyerBinding=(settings,user)=>settings.test?settings.buyer:user
-const identityKind=settings=>settings.test?'validation':'commercial'
+const paymentAccountKinds=settings=>settings.test?['validation','validation']:['commercial',settings.keepValidationAccounts?'validation':'commercial']
 const findOrder=(db,id,userId,now,settings)=>db.prepare(ORDER_FIELDS+' and o.id=? and o.user_id=?').bind(now,now,settings.provider,id,userId).first()
 const expose=(order,now)=>({id:order.id,courseId:'rv30',status:{paid:'approved',disputed:'chargeback',cancelled:'canceled'}[order.status]||order.status,
  amountCents:order.amount_cents,currency:order.currency,test:order.provider==='mercado_pago_test',reconciliationAvailable:true,accessGranted:!!order.access_granted,welcomeSent:!!order.welcome_sent_at,
@@ -70,10 +70,10 @@ async function settleOrder(db,settings,order,event,paymentId,now){
    select o.user_id,o.id from platform_orders o join qa_users u on u.id=o.user_id
    join identity_metadata m on m.user_id=u.id join user_roles r on r.user_id=u.id and r.role='student'
    where o.id=? and exists(select 1 from platform_payment_checkouts where settlement_id=?)
-    and u.status='active' and m.kind=? and m.verified_at is not null
+    and u.status='active' and m.kind in (?,?) and m.verified_at is not null
     and not exists(select 1 from enrollments e where e.user_id=o.user_id and e.course_id='rv30'
      and (e.starts_at>=? or (e.source<>'payment' and (?=1 or e.revoked=1 or e.expires_at>?))))
-   on conflict(user_id) do update set order_id=excluded.order_id`).bind(order.id,mark,identityKind(settings),event.approvedAt,Number(settings.test),event.approvedAt),
+   on conflict(user_id) do update set order_id=excluded.order_id`).bind(order.id,mark,...paymentAccountKinds(settings),event.approvedAt,Number(settings.test),event.approvedAt),
   db.prepare(`insert into enrollments(user_id,course_id,source,starts_at,expires_at,revoked,updated_at)
    select a.user_id,'rv30','payment',?,?,0,? from platform_payment_access a
    where a.order_id=? and exists(select 1 from platform_payment_checkouts where settlement_id=?)
@@ -160,7 +160,7 @@ export async function paymentNotification(request,env,settings,now,fetchImpl,ctx
 
 export async function paymentOrderRoute(request,env,settings,now,fetchImpl,ctx,response,canCreateOrder){
  const session=await authenticate(request,env,now)
- const eligible=settings.test?isTestBuyer(session,settings):isCommercialBuyer(session)
+ const eligible=settings.test?isTestBuyer(session,settings):isCommercialBuyer(session,settings)
  if(!eligible)fail(403,'PAYMENT_ACCOUNT_REQUIRED','Esta conta não pode iniciar o pagamento.')
  const {pathname}=new URL(request.url)
  if(pathname==='/api/orders'&&request.method==='POST'){
