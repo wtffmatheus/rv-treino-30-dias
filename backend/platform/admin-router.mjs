@@ -4,6 +4,7 @@ import {commercialPaymentSettings} from './mercado-pago.mjs'
 import {adminWrite,audit,accountKind,readPlatformBody} from './admin-common.mjs'
 import {students,studentDetail,createStudent,editStudent,studentInvite} from './admin-students.mjs'
 import {changeAccess} from './admin-access.mjs'
+import {deleteTestStudent,verifyStudentPayment} from './student-review.mjs'
 import {supportList,supportRead,supportReply} from './support.mjs'
 import {metrics,auditLog,studentReport} from './metrics.mjs'
 import {contentRead,changeContent,versions} from './content.mjs'
@@ -19,8 +20,11 @@ export async function adminRoute(request,env,session,now,response){
  let match=path.match(/^\/api\/admin\/students\/([\w-]+)$/)
  if(match){
   if(method==='GET')return response(await studentDetail(env,match[1],now))
+  if(method==='DELETE')return response(await deleteTestStudent(env,session,match[1],await read(),now))
   if(method==='PATCH'){
-   const input=await read();return response(input.action?await editStudent(env,session,match[1],input,now):await changeAccess(env,session,match[1],input,now))
+   const input=await read()
+   if(input.action==='verify_payment')return response(await verifyStudentPayment(env,session,match[1],input,now))
+   return response(input.action?await editStudent(env,session,match[1],input,now):await changeAccess(env,session,match[1],input,now))
   }
  }
  match=path.match(/^\/api\/admin\/students\/([\w-]+)\/enrollments\/([a-z0-9-]{2,40})$/)

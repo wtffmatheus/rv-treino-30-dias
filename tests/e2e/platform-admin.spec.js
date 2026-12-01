@@ -33,6 +33,58 @@ async function setup(page,{support=false,emailDelivery=true,reauthenticate=false
  })
  return calls
 }
+test('Verificação do aluno: validação manual e exclusão confirmada ficam no perfil',async({page})=>{
+ await setup(page)
+ let paid=false
+ const deleted=[]
+ await page.route('**/api/admin/students/*',async route=>{
+  const r=route.request()
+  if(!['/api/admin/students/pending','/api/admin/students/active'].includes(new URL(r.url()).pathname))return route.fallback()
+  const id=new URL(r.url()).pathname.split('/').at(-1)
+  const email=id+'@example.test',name=id==='pending'?'Aluna de validação':'Aluno ativo'
+  const isPaid=id==='active'&&paid
+  const reply=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)})
+  if(r.method()==='PATCH'){
+   expect(r.postDataJSON()).toEqual({action:'verify_payment',confirmed:true})
+   paid=true
+   return reply({ok:true})
+  }
+  if(r.method()==='DELETE'){
+   const confirmation=r.postDataJSON().email
+   if(confirmation!==email)return reply({ok:false,message:'Digite o e-mail do aluno para confirmar a exclusão.'},400)
+   deleted.push(id)
+   return reply({ok:true})
+  }
+  return reply({ok:true,user:{id,email,name,status:'active'},review:{verifiedAt:isPaid?Date.now():null,canValidatePaid:!isPaid,canDeleteTest:!isPaid},roles:['student'],courses:[],enrollments:[],progress:[],activity:{seconds:0},profile:{phone:''},notes:[],history:[],events:[]})
+ })
+ await page.goto('/admin?view=students&id=active')
+ const review=page.locator('[data-student-review]')
+ await expect(page.locator('.admin-view > :last-child')).toHaveAttribute('data-student-review','')
+ await review.getByRole('button',{name:'Validar como aluno pago'}).click()
+ const verify=page.getByRole('dialog',{name:'Validar como aluno pago'})
+ await expect(verify.getByText(/conferiu o pagamento de Aluno ativo/)).toBeVisible()
+ await verify.getByRole('button',{name:'Confirmar validação'}).click()
+ await expect(review.getByText('Pagamento validado pela equipe')).toBeVisible()
+ await expect(review.getByRole('button',{name:'Apagar aluno teste'})).toHaveCount(0)
+ await page.goto('/admin?view=students&id=pending')
+ await review.getByRole('button',{name:'Apagar aluno teste'}).click()
+ const erase=page.getByRole('dialog',{name:'Apagar aluno teste'})
+ await expect(erase.getByRole('button',{name:'Fechar'})).toBeFocused()
+ await erase.getByRole('button',{name:'Fechar'}).click()
+ expect(deleted).toEqual([])
+ await review.getByRole('button',{name:'Apagar aluno teste'}).click()
+ const email=erase.getByLabel('E-mail da conta de teste')
+ await email.fill('errado@example.test')
+ await erase.getByRole('button',{name:'Apagar definitivamente'}).click()
+ await expect(erase.getByRole('status')).toHaveText('Digite o e-mail do aluno para confirmar a exclusão.')
+ expect(deleted).toEqual([])
+ await email.fill('pending@example.test')
+ await erase.getByRole('button',{name:'Apagar definitivamente'}).click()
+ await expect(page.getByText('Aluno de teste apagado.',{exact:true})).toBeVisible()
+ await expect(page).toHaveURL(/view=students$/)
+ expect(deleted).toEqual(['pending'])
+})
+
 test('Administração: indicadores do contrato, período e navegação mobile por teclado',async({page})=>{
  const calls=await setup(page);await page.goto('/admin');await expect(page.locator('.platform-metric')).toHaveCount(9)
  await expect(page.locator('.platform-alerts').getByText('Nenhum alerta no momento.',{exact:true})).toBeVisible()
