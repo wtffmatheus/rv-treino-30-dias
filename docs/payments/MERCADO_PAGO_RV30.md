@@ -1,8 +1,9 @@
 # Mercado Pago — decisão e critérios de homologação
 
 Decisão do proprietário em 08/11/2026: usar Mercado Pago. Substitui a escolha
-anterior de Asaas e Stone para novas compras. Preço aprovado: R$ 399,00;
-acesso por 365 dias desde a confirmação do pagamento, com encerramento automático.
+anterior de Asaas e Stone para novas compras. O preço vigente é **R$ 499,00**,
+em pagamento único, conforme a [atualização de 21/11](../design/DESIGN_RV30.md).
+O acesso dura 365 dias desde a confirmação do pagamento.
 Reembolso ou contestação confirmados removem o acesso.
 
 Estado: aplicação **RV Treino 30 Dias** criada no Mercado Pago com Checkout Pro
@@ -12,6 +13,41 @@ mínimo de R$ 0,50. A aprovação foi conferida na API pela referência e pelas 
 vendedora e compradora de teste. As vendas públicas seguem fechadas.
 Os adaptadores legados Asaas/Stone e seus testes ficam preservados como histórico;
 não atendem a API D1 atual nem comprovam integração com Mercado Pago.
+
+## Cadastro comercial em homologação
+
+A prévia de cadastro usa o Worker e o D1 separados definidos em
+`wrangler.registration-preview.jsonc`. A conta comercial surge após a confirmação
+por e-mail e a escolha de senha. O cadastro não concede matrícula. Na prévia,
+o envio é limitado ao endereço próprio de validação, configurado como segredo.
+A ativação do cadastro no domínio oficial depende da configuração de produção e
+da integração entre identidade comercial, checkout e entrega.
+
+## Checkout comercial
+
+O Worker cria o pedido de **R$ 499,00** para o aluno autenticado e confirmado
+por e-mail. A preferência pertence ao vendedor comercial. O checkout oferece
+os meios conciliados na primeira versão, cartão de crédito e saldo, conforme
+a disponibilidade consultada no Mercado Pago. O pedido é confirmado pela API
+do provedor e pelo vínculo com a preferência persistida. O aviso de aprovação,
+a matrícula e o e-mail dependem dessa confirmação.
+
+O ambiente comercial usa `MP_COMMERCIAL_ACCESS_TOKEN`, `MP_COMMERCIAL_SELLER_ID`
+e `MP_COMMERCIAL_WEBHOOK_SECRET` em configuração privada. O e-mail de compra
+usa `MP_COMMERCIAL_WELCOME_ENABLED` e o Resend. O domínio de retorno vem de
+`PUBLIC_REGISTRATION_ORIGIN`. Ativar `PUBLIC_SALES_ENABLED` depende da
+homologação do checkout, da migração preservando os acessos e das condições
+do catálogo (30 aulas publicadas com mídia e revisão).
+
+Pausar novas vendas conserva o webhook e a conciliação dos pedidos já criados.
+O checkout comercial foi implementado com testes locais simulados. A publicação
+no domínio oficial depende dos gates da plataforma.
+
+A prévia com `wrangler.registration-preview.jsonc` usa a conta confirmada de
+`REGISTRATION_PREVIEW_EMAIL` e o catálogo isolado. O modo privado usa
+`MP_COMMERCIAL_PREVIEW_ENABLED=true` somente nesse Worker, com
+`PUBLIC_SALES_ENABLED=false`. A compra no Mercado Pago usa o valor comercial
+e gera cobrança real se confirmada. O Worker oficial ignora o modo privado.
 
 ## Checkout e matrícula em homologação
 

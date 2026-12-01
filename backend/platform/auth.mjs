@@ -5,6 +5,8 @@ const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toSt
 export const sessionCookie=(token,seconds)=>`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`
 export const identityEvent=(db,user,actor,action,now)=>db.prepare('insert into identity_events(id,user_id,actor_id,action,at) values(?,?,?,?,?)').bind(crypto.randomUUID(),user,actor,action,now)
 const staging=env=>env.PLATFORM_ENV!=='production'
+export const accountKind=env=>staging(env)?'validation':'commercial'
+export const accountKinds=env=>[accountKind(env),!staging(env)&&env.KEEP_VALIDATION_ACCOUNTS==='true'?'validation':accountKind(env)]
 export function requireSetup(env){if(!env.QA_DB||typeof env.AUTH_PASSWORD_PEPPER!=='string'||env.AUTH_PASSWORD_PEPPER.length<32||!['staging','production'].includes(env.PLATFORM_ENV))fail(503,'AUTH_NOT_CONFIGURED','O serviço de acesso está em configuração.')}
 export async function rateLimit(env,key,maximum,now,period=900000){
  const hashed=await sha(key),window=Math.floor(now/period)
@@ -17,7 +19,7 @@ export async function authenticate(request,env,now=Date.now()){
  if(!/^[a-f0-9]{64}$/.test(token||''))fail(401,'AUTH_REQUIRED','Entre na sua conta para continuar.')
  const tokenHash=await sha(token),db=env.QA_DB
  const user=await db.prepare(`select u.id,u.email,u.name,u.status,u.credential_version,m.kind,m.verified_at,m.verification_method,s.created_at as session_created,s.last_seen_at from auth_sessions s join qa_users u on u.id=s.user_id join identity_metadata m on m.user_id=u.id where s.token_hash=? and s.expires_at>? and s.last_seen_at>? and s.credential_version=u.credential_version`).bind(tokenHash,now,now-IDLE).first()
- if(!user||user.status!=='active'||!user.verified_at||staging(env)!==(user.kind==='validation'))fail(401,'SESSION_INVALID','Sua sessão terminou. Entre novamente.')
+ if(!user||user.status!=='active'||!user.verified_at||!accountKinds(env).includes(user.kind))fail(401,'SESSION_INVALID','Sua sessão terminou. Entre novamente.')
  const [roleRows,enrollment]=await Promise.all([db.prepare('select role from user_roles where user_id=? order by role').bind(user.id).all(),db.prepare("select * from enrollments where user_id=? and course_id='rv30'").bind(user.id).first()])
  const roles=roleRows.results.map(x=>x.role),hasAccess=roles.includes('student')&&!!enrollment&&!enrollment.revoked&&enrollment.starts_at<=now&&enrollment.expires_at>now
  if(now-user.last_seen_at>300000)await db.prepare('update auth_sessions set last_seen_at=? where token_hash=? and expires_at>?').bind(now,tokenHash,now).run()
@@ -35,7 +37,7 @@ export async function login(request,env,input,now=Date.now()){
  const password=typeof input.password==='string'&&input.password.length<=128?input.password:''
  const row=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254?await env.QA_DB.prepare('select u.*,m.kind,m.verified_at from qa_users u join identity_metadata m on m.user_id=u.id where u.email=?').bind(email).first():null
  const valid=await verifyPassword(password,row,env.AUTH_PASSWORD_PEPPER)
- if(!valid||!row||row.status!=='active'||!row.verified_at||staging(env)!==(row.kind==='validation'))fail(401,'LOGIN_FAILED','E-mail ou senha inválidos.')
+ if(!valid||!row||row.status!=='active'||!row.verified_at||!accountKinds(env).includes(row.kind))fail(401,'LOGIN_FAILED','E-mail ou senha inválidos.')
  const token=random(),tokenHash=await sha(token),db=env.QA_DB
  const changes=await db.batch([
   db.prepare("insert into auth_sessions(token_hash,user_id,credential_version,created_at,last_seen_at,expires_at) select ?,id,credential_version,?,?,? from qa_users where id=? and credential_version=? and status='active'").bind(tokenHash,now,now,now+HOUR,row.id,row.credential_version),
@@ -46,14 +48,14 @@ export async function login(request,env,input,now=Date.now()){
  ])
  if(changes[0].meta.changes!==1)fail(401,'SESSION_INVALID','A conta foi atualizada. Entre novamente.')
  const roles=await db.prepare('select role from user_roles where user_id=?').bind(row.id).all()
- return{token,user:{id:row.id,email:row.email},roles:roles.results.map(x=>x.role),testAccount:row.kind==='validation'}
+ return{token,user:{id:row.id,email:row.email},roles:roles.results.map(x=>x.role),testAccount:staging(env)&&row.kind==='validation'}
 }
 export async function issueIdentityToken(env,session,userId,purpose,now=Date.now(),ttl=1800000){
  requireAdmin(session,now,true)
  if(!['invitation','recovery'].includes(purpose))fail(400,'TOKEN_PURPOSE','Escolha um tipo de convite válido.')
  await rateLimit(env,'invite:'+session.user.id,20,now,60000)
  const db=env.QA_DB,row=await db.prepare('select u.id,u.credential_version,u.status,m.kind from qa_users u join identity_metadata m on m.user_id=u.id where u.id=?').bind(userId).first()
- if(!row||row.status!=='active'||staging(env)!==(row.kind==='validation'))fail(404,'ACCOUNT_NOT_FOUND','Conta não localizada.')
+ if(!row||row.status!=='active'||!accountKinds(env).includes(row.kind))fail(404,'ACCOUNT_NOT_FOUND','Conta não localizada.')
  const token=random(),tokenHash=await sha(token)
  await db.batch([
   db.prepare('delete from identity_tokens where user_id=? or expires_at<=?').bind(userId,now),
@@ -68,7 +70,7 @@ export async function acceptIdentityToken(env,input,now=Date.now()){
  const db=env.QA_DB,tokenHash=await sha(input.token)
  await rateLimit(env,'token:'+tokenHash,6,now)
  const row=await db.prepare(`select t.*,u.status,m.kind from identity_tokens t join qa_users u on u.id=t.user_id join identity_metadata m on m.user_id=u.id where t.token_hash=? and t.used_at is null and t.expires_at>? and t.credential_version=u.credential_version`).bind(tokenHash,now).first()
- if(!row||row.status!=='active'||staging(env)!==(row.kind==='validation'))fail(400,'TOKEN_INVALID','Link inválido, expirado ou já utilizado.')
+ if(!row||row.status!=='active'||!accountKinds(env).includes(row.kind))fail(400,'TOKEN_INVALID','Link inválido, expirado ou já utilizado.')
  const hash=await hashPassword(input.password,env.AUTH_PASSWORD_PEPPER),claim=crypto.randomUUID()
  const results=await db.batch([
   db.prepare('update identity_tokens set used_at=?,claim_id=? where token_hash=? and used_at is null and expires_at>? and exists(select 1 from qa_users where id=? and credential_version=? and status=\'active\')').bind(now,claim,tokenHash,now,row.user_id,row.credential_version),

@@ -30,10 +30,10 @@ async function mockApi(page, options = {}) {
     try { body = request.postDataJSON() } catch {}
     calls.push({ path: url.pathname, search: url.search, method: request.method(), body, headers: await request.allHeaders() })
     const json = (value, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(value) })
-    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
+    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
     if (url.pathname === '/api/account') {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
-      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
+      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, commercialCheckoutPreviewEligible: state.commercialCheckoutPreviewEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
     }
     if (url.pathname === '/api/auth/login') {
       state.authenticated = true
@@ -70,7 +70,7 @@ async function mockApi(page, options = {}) {
       return json({ ok: true, order: { id: ORDER, status: approved ? 'approved' : 'pending', test: true, accessGranted: approved } })
     }
     if (url.pathname === '/api/orders' && request.method() === 'POST') {
-      if (!state.authenticated || (!state.salesEnabled && !(state.testCheckout && state.paymentTestEligible))) return json({ ok: false, message: 'As inscrições ainda não estão disponíveis.' }, 503)
+      if (!state.authenticated || (!state.salesEnabled && !(state.testCheckout && state.paymentTestEligible) && !(state.commercialCheckoutPreview && state.commercialCheckoutPreviewEligible))) return json({ ok: false, message: 'As inscrições ainda não estão disponíveis.' }, 503)
       return json({ ok: true, order: { id: ORDER, courseId: 'rv30', status: 'pending', amountCents: state.priceCents, currency: 'BRL', checkoutUrl: state.checkoutUrl === undefined ? `/api/orders/${ORDER}/checkout` : state.checkoutUrl } })
     }
     if (url.pathname === `/api/orders/${ORDER}/checkout`) {
@@ -409,6 +409,25 @@ for (const type of ['email', 'recovery']) {
   })
 }
 
+test('Checkout comercial na prévia exige a conta autorizada e informa cobrança real', async ({page}) => {
+  const {state,calls}=await mockApi(page,{commercialCheckoutPreview:true})
+  await page.goto('/checkout/rv30')
+  await expect(page.getByRole('link',{name:'Entrar com a conta autorizada'})).toBeVisible()
+  state.authenticated=true
+  await page.reload()
+  const checkout=page.getByRole('button',{name:'Continuar para o pagamento',exact:true})
+  await expect(page.getByText(/Inscrições em preparação\. A compra/)).toBeVisible()
+  await expect(checkout).toHaveCount(0)
+  state.commercialCheckoutPreviewEligible=true
+  await page.reload()
+  await expect(checkout).toBeVisible()
+  await expect(page.getByText(/Confirmar o pagamento no Mercado Pago gera uma cobrança real/)).toBeVisible()
+  await expect(page.locator('[data-order-total]').last()).toHaveText(/R\$\s*499,00/)
+  await checkout.click()
+  await expect(page).toHaveURL(new RegExp('/api/orders/'+ORDER+'/checkout$'))
+  expect(calls.find(call=>call.path==='/api/orders')?.body).toEqual({productId:'rv30'})
+})
+
 test('Checkout de homologação usa R$ 0,50 e exige validação do servidor para a matrícula', async ({ page }) => {
   const { state, calls } = await mockApi(page, {
     authenticated: true, qaOnly: true, testCheckout: true, paymentTestEligible: false
@@ -428,4 +447,5 @@ test('Checkout de homologação usa R$ 0,50 e exige validação do servidor para
   await page.goto('/pagamento/sucesso?pedido=' + ORDER + '&payment_id=1234567')
   await expect(page.locator('h1')).toHaveText('Pagamento aprovado.')
   await expect(page.locator('[data-confirm-copy]')).toContainText('365 dias')
+  await expect(page.getByText('Em produção, esta página deve liberar acesso', { exact: false })).toHaveCount(0)
 })

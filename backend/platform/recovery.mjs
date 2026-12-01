@@ -3,13 +3,12 @@
 // attempts and are consumed once. A verified code only yields a short-lived
 // identity token; the password itself changes in acceptIdentityToken.
 import {sha} from '../qa/core.mjs'
-import {fail,rateLimit,identityEvent,requireSetup} from './auth.mjs'
+import {accountKinds,fail,rateLimit,identityEvent,requireSetup} from './auth.mjs'
 import {emailProvider,sendEmail,recoveryEmail} from './email.mjs'
 const enc=new TextEncoder(),CODE_TTL=600000,RESEND=60000,MAX_ATTEMPTS=5,TOKEN_TTL=600000
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)))
 const ip=request=>String(request.headers.get('CF-Connecting-IP')||'shared')
-const staging=env=>env.PLATFORM_ENV!=='production'
 const normalize=value=>typeof value==='string'?value.trim().toLowerCase():''
 const validEmail=email=>email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 export function sixDigitCode(){
@@ -34,7 +33,7 @@ export async function requestRecovery(request,env,input,now,ctx){
  // Applies equally to unknown addresses, so a 429 reveals nothing about the account.
  await rateLimit(env,'recovery-email:'+email,5,now)
  const db=env.QA_DB,user=await db.prepare('select u.id,u.email,u.name,u.status,m.kind from qa_users u join identity_metadata m on m.user_id=u.id where u.email=?').bind(email).first()
- if(!user||user.status!=='active'||staging(env)!==(user.kind==='validation'))return GENERIC
+ if(!user||user.status!=='active'||!accountKinds(env).includes(user.kind))return GENERIC
  const last=await db.prepare('select max(created_at) as at from recovery_codes where user_id=?').bind(user.id).first()
  if(last?.at&&now-last.at<RESEND)return GENERIC
  const id=crypto.randomUUID(),code=sixDigitCode(),hash=await codeHash(env,id,code)
@@ -63,7 +62,7 @@ export async function verifyRecovery(request,env,input,now){
  if(!validEmail(email)||!/^\d{6}$/.test(code))invalid()
  await rateLimit(env,'recovery-verify-ip:'+ip(request),30,now)
  const db=env.QA_DB,row=await db.prepare('select c.id,c.code_hash,c.user_id,u.credential_version,u.status,m.kind from recovery_codes c join qa_users u on u.id=c.user_id join identity_metadata m on m.user_id=u.id where u.email=? and c.consumed_at is null and c.expires_at>? order by c.created_at desc limit 1').bind(email,now).first()
- if(!row||row.status!=='active'||staging(env)!==(row.kind==='validation')){await codeMatches(env,'none',code,null);invalid()}
+ if(!row||row.status!=='active'||!accountKinds(env).includes(row.kind)){await codeMatches(env,'none',code,null);invalid()}
  // Count the attempt before comparing, so parallel guesses cannot exceed the limit.
  const counted=await db.prepare('update recovery_codes set attempts=attempts+1 where id=? and attempts<? and consumed_at is null and expires_at>? returning attempts').bind(row.id,MAX_ATTEMPTS,now).first()
  if(!counted)invalid()

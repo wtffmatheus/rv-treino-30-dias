@@ -10,7 +10,7 @@
     const path = requestedOrderId ? `/api/orders/${encodeURIComponent(requestedOrderId)}` : null
     let result = path ? await window.RVApi.request(path) : null
     const paymentId = params.get('payment_id') || params.get('collection_id') || ''
-    if (result?.order?.test && /^\d{1,18}$/.test(paymentId)) {
+    if ((result?.order?.test || result?.order?.reconciliationAvailable) && /^\d{1,18}$/.test(paymentId)) {
       const updated = await window.RVApi.request(path + '/reconcile', { method: 'POST', body: { paymentId } })
       if (updated.ok) result = updated
     }
@@ -20,7 +20,7 @@
     document.querySelector('[data-create-access-form]').hidden = true
     document.querySelector('.success-icon').hidden = !confirmed
     document.querySelector('[data-confirm-copy]').textContent = confirmed
-      ? result.order.test && !result.order.accessGranted
+      ? result.order.reconciliationAvailable && !result.order.accessGranted
         ? 'O Mercado Pago confirmou o pagamento. Consulte Meus cursos para verificar a situação do seu acesso.'
         : 'Seu acesso ao RV 30 dura 365 dias a partir do pagamento aprovado. Consulte Meus cursos para acompanhar seu acesso ao programa.'
       : result?.ok && ['refunded', 'chargeback'].includes(result.order.status)
@@ -49,6 +49,8 @@
     return
   }
 
+  document.querySelector('h1').textContent = 'Seu acesso ao RV 30 está quase pronto.'
+  document.querySelector('.success-icon').hidden = false
   const existing = auth.userByEmail(order.email)
   if (email) email.value = order.email
 
@@ -65,6 +67,8 @@
     return
   }
 
+  if (copy) copy.textContent = 'Agora crie uma senha para acessar sua área do aluno.'
+  if (form) form.hidden = false
   form?.addEventListener('submit', (event) => {
     event.preventDefault()
     if (error) error.textContent = ''

@@ -6,7 +6,7 @@ export function emailProvider(env,flow){
  // Explicit switch: only turned on after a real delivery was confirmed for the sender domain.
  let enabled=env.EMAIL_DELIVERY_ENABLED
  if(flow==='invitation')enabled=env.EMAIL_INVITATIONS_ENABLED??enabled
- if(flow==='payment')enabled=env.MP_TEST_WELCOME_ENABLED
+ if(flow==='payment')enabled=env.PLATFORM_ENV==='production'?env.MP_COMMERCIAL_WELCOME_ENABLED:env.MP_TEST_WELCOME_ENABLED
  if(enabled!=='true')return null
  if(typeof env.EMAIL_FROM!=='string'||!/<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$|^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(env.EMAIL_FROM.trim()))return null
  if(typeof env.RESEND_API_KEY==='string'&&env.RESEND_API_KEY.length>=20)return'resend'
@@ -102,4 +102,19 @@ ${emailButton(link,'Acessar minhas aulas')}
 <p style="margin:24px 0 0;font-size:15px;color:#dfebf1">A gente se vê nos treinos!<br><strong>Equipe RV Fisiologia</strong></p>`
  return{subject,html:layout(env,{preheader:'Seu acesso às aulas está liberado.',title:subject,body}),
   text:[subject,greeting,intro,detail,link,'A gente se vê nos treinos!\nEquipe RV Fisiologia'].join('\n\n')}
+}
+
+export function registrationEmail(env,{name,link}){
+ const first=String(name||'').trim().split(/\s+/)[0]
+ const greeting=first?'Olá, '+first+'!':'Olá!'
+ const subject='Confirme sua conta no RV Treino 30 Dias'
+ const message='Confirme seu e-mail e escolha sua senha para entrar no RV Treino 30 Dias.'
+ const expiry='Este link vale por 30 minutos. Se você não solicitou o cadastro, ignore esta mensagem.'
+ const body=`<h1 style="margin:12px 0 16px;font-size:26px;color:#fff">${subject}</h1>
+<p style="font-size:16px;color:#f3f8fc">${escape(greeting)}</p>
+<p style="font-size:16px;line-height:1.6">${message}</p>
+${emailButton(link,'Confirmar meu e-mail')}
+<p style="font-size:14px;line-height:1.6;color:#b7d0d5">${expiry}</p>`
+ return{subject,html:layout(env,{preheader:'Confirme seu endereço para concluir o cadastro.',title:subject,body}),
+  text:[subject,greeting,message,link,expiry].join('\n\n')}
 }

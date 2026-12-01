@@ -1,15 +1,16 @@
 import {hashPassword} from '../qa/core.mjs'
 import {fail,issueIdentityToken} from './auth.mjs'
-import {accountKind,text,audit,adminWrite,findUser} from './admin-common.mjs'
+import {accountKind,accountKinds,text,audit,adminWrite,findUser} from './admin-common.mjs'
 import {changeEnrollment,studentEnrollments} from './courses.mjs'
+import {studentReview} from './student-review.mjs'
 import {emailProvider,sendEmail,invitationEmail,passwordLinkEmail} from './email.mjs'
 const INVITE_HOURS=72
 export async function students(env,url,now){
  const term=text(url.searchParams.get('q')||'','a busca',120).toLowerCase(),filter=url.searchParams.get('status')||'all',page=Number(url.searchParams.get('page')||1)
  if(!['all','active','blocked','expired','revoked','none','inactive'].includes(filter)||!Number.isInteger(page)||page<1||page>10000)fail(400,'FILTER_INVALID','Confira os filtros.')
- const where=`m.kind=? and exists(select 1 from user_roles r where r.user_id=u.id and r.role='student') and (?='' or instr(lower(u.name),?)>0 or instr(u.email,?)>0)`
+ const where=`m.kind in (?,?) and exists(select 1 from user_roles r where r.user_id=u.id and r.role='student') and (?='' or instr(lower(u.name),?)>0 or instr(u.email,?)>0)`
  const condition={all:'1',active:"u.status='active' and e.revoked=0 and e.starts_at<=? and e.expires_at>?",blocked:"u.status='blocked'",expired:'e.expires_at<=?',revoked:'e.revoked=1',none:'e.user_id is null',inactive:"not exists(select 1 from identity_events i where i.user_id=u.id and i.action='login' and i.at>?)"}[filter]
- const args=[accountKind(env),term,term,term,...(filter==='active'?[now,now]:filter==='expired'?[now]:filter==='inactive'?[now-30*86400000]:[])]
+ const args=[...accountKinds(env),term,term,term,...(filter==='active'?[now,now]:filter==='expired'?[now]:filter==='inactive'?[now-30*86400000]:[])]
  const base=`from qa_users u join identity_metadata m on m.user_id=u.id left join enrollments e on e.user_id=u.id and e.course_id='rv30' where ${where} and ${condition}`
  const count=await env.QA_DB.prepare('select count(*) as n '+base).bind(...args).first()
  const rows=await env.QA_DB.prepare(`select u.id,u.name,u.email,u.status,u.created_at,m.verified_at,e.starts_at,e.expires_at,e.revoked,e.source,(select count(*) from qa_progress p where p.user_id=u.id) as completed,(select max(at) from identity_events i where i.user_id=u.id and action='login') as last_login,(select max(last_opened_at) from lesson_visits v where v.user_id=u.id) as last_activity ${base} order by u.created_at desc,u.id limit 25 offset ?`).bind(...args,(page-1)*25).all()
@@ -19,14 +20,15 @@ export async function students(env,url,now){
 }
 export async function studentDetail(env,id,now=Date.now()){
  const db=env.QA_DB,user=await findUser(env,id)
- const [profile,roles,enrollment,progress,history,activity,notes,events]=await Promise.all([
+ const [profile,roles,enrollment,progress,history,activity,notes,events,review]=await Promise.all([
   db.prepare('select phone,updated_at from profiles where user_id=?').bind(id).first(),db.prepare('select role from user_roles where user_id=?').bind(id).all(),
   db.prepare('select * from enrollments where user_id=?').bind(id).all(),db.prepare('select day,completed_at from qa_progress where user_id=? order by day').bind(id).all(),
   db.prepare('select * from lesson_visits where user_id=? order by last_opened_at desc').bind(id).all(),db.prepare('select coalesce(sum(seconds),0) as seconds from activity_daily where user_id=?').bind(id).first(),
   db.prepare('select n.id,n.body,n.at,u.name as actor from admin_notes n join qa_users u on u.id=n.actor_id where user_id=? order by n.at desc limit 100').bind(id).all(),
-  db.prepare(`select action,at,'identity' as entity from identity_events where user_id=? union all select action,at,entity from audit_events where subject_id=? order by at desc limit 100`).bind(id,id).all()
+  db.prepare(`select action,at,'identity' as entity from identity_events where user_id=? union all select action,at,entity from audit_events where subject_id=? order by at desc limit 100`).bind(id,id).all(),
+  studentReview(db,user)
  ])
- return{ok:true,user,courses:await studentEnrollments(env,id,now),emailDelivery:!!emailProvider(env,'invitation'),profile:profile||{phone:''},roles:roles.results.map(x=>x.role),enrollments:enrollment.results,progress:progress.results,history:history.results,activity,notes:notes.results,events:events.results}
+ return{ok:true,user,review,courses:await studentEnrollments(env,id,now),emailDelivery:!!emailProvider(env,'invitation'),profile:profile||{phone:''},roles:roles.results.map(x=>x.role),enrollments:enrollment.results,progress:progress.results,history:history.results,activity,notes:notes.results,events:events.results}
 }
 export async function createStudent(env,session,input,now){
  await adminWrite(env,session,now)
@@ -35,7 +37,7 @@ export async function createStudent(env,session,input,now){
  const courses=input.courses===undefined?[]:input.courses
  if(!Array.isArray(courses)||courses.length>20||courses.some(x=>!x||typeof x.id!=='string'||!Number.isInteger(x.days)))fail(400,'COURSES_INVALID','Confira os cursos selecionados e a duração de cada matrícula.')
  if(new Set(courses.map(x=>x.id)).size!==courses.length)fail(400,'COURSES_INVALID','Cada curso pode ser escolhido uma única vez.')
- const db=env.QA_DB,existing=await db.prepare('select u.id from qa_users u join identity_metadata m on m.user_id=u.id where u.email=? and m.kind=?').bind(email,accountKind(env)).first()
+ const db=env.QA_DB,existing=await db.prepare('select u.id from qa_users u join identity_metadata m on m.user_id=u.id where u.email=? and m.kind in (?,?)').bind(email,...accountKinds(env)).first()
  // Existing accounts are preserved as-is: no overwrite of name, password or enrollments.
  if(existing)throw Object.assign(new Error('Já existe uma conta com esse e-mail. Abra o cadastro existente para gerenciar os cursos.'),{status:409,code:'EMAIL_EXISTS',existingId:existing.id})
  if(await db.prepare('select id from qa_users where email=?').bind(email).first())fail(409,'EMAIL_EXISTS','Já existe uma conta com esse e-mail.')

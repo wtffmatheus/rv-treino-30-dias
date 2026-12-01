@@ -2,7 +2,7 @@
  'use strict'
  const entityLabel=value=>({student:'Aluno',lesson:'Aula',course:'Curso',media:'Mídia',support:'Atendimento',report:'Relatório',catalog:'Catálogo',identity:'Acesso'})[value]||'Registro'
  const METRIC_ICONS={students:'M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4ZM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M18 8a3 3 0 1 1 0 6M20 21v-1a5 5 0 0 0-3-4.6',activeEnrollments:'M22 10v6M2 10l10-5 10 5-10 5-10-5Zm4 2v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5',lessonsCompleted:'M20 7 10 18l-5-5M4 13h4m8 0h4M4 7h4m8 0h4',completionRate:'',blocked:'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v9H5v-9Z',expiredEnrollments:'M12 7v5l3 3M12 2a10 10 0 1 0 .001 0Z',pendingSupport:'M21 11.5a8.4 8.4 0 0 1-8.4 8.4 8.3 8.3 0 0 1-4-1L3 20l1.1-5.6a8.3 8.3 0 0 1-1-4A8.4 8.4 0 0 1 11.5 2 8.4 8.4 0 0 1 21 11.5Z',newStudents:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 3v6m3-3h-6',activeStudents:'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5m5 5H3',lessonsStarted:'M8 5v14l11-7-11-7Z',averageProgress:'M3 12h4l2-7 4 14 2-7h6',averageActivitySeconds:'M12 7v5l3 3M12 2a10 10 0 1 0 .001 0Z'}
- const eventLabel=value=>({enrollment_granted:'Curso liberado',enrollment_renewed:'Matrícula renovada',enrollment_revoked:'Matrícula revogada',course_created:'Curso criado',course_updated:'Curso atualizado',course_published:'Curso publicado',course_unpublished:'Curso despublicado',course_archived:'Curso arquivado',lesson_created:'Aula criada',lesson_updated:'Aula atualizada',invitation_email_sent:'Convite enviado por e-mail',recovery_email_sent:'Recuperação enviada por e-mail',recovery_code_issued:'Código de recuperação solicitado',recovery_code_verified:'Código de recuperação confirmado',recovery_email_failed:'Falha no envio da recuperação',recovery_accepted:'Senha redefinida pelo aluno',invitation_accepted:'Convite aceito',owner_validation_password_set:'Senha de homologação definida',technical_validation_restored:'Conteúdo restaurado após validação',student_report_exported:'Relatório de alunos exportado',content_save:'Rascunho salvo',content_publish:'Conteúdo publicado',content_unpublish:'Conteúdo despublicado',content_restore:'Versão restaurada como rascunho',media_reviewed:'Mídia revisada',upload_completed:'Upload concluído',upload_started:'Upload iniciado',upload_cancelled:'Upload cancelado',upload_rejected:'Upload recusado',support_status:'Situação do atendimento alterada',support_reply:'Resposta enviada',support_created:'Atendimento aberto',student_created:'Aluno criado',student_profile:'Perfil atualizado',student_validity:'Validade alterada',student_note:'Observação adicionada',student_role:'Permissão alterada',catalog_imported:'Catálogo importado',login:'Entrada na conta',logout:'Saída da conta',blocked:'Conta bloqueada',unblocked:'Conta desbloqueada',access_granted:'Acesso liberado',access_revoked:'Acesso revogado',invitation_issued:'Convite gerado',invitation_accepted:'Convite aceito',recovery_issued:'Recuperação gerada',recovery_accepted:'Senha recuperada',owner_validation_password_set:'Senha de homologação definida pelo responsável'})[value]||'Alteração registrada'
+ const eventLabel=value=>({enrollment_granted:'Curso liberado',enrollment_renewed:'Matrícula renovada',enrollment_revoked:'Matrícula revogada',course_created:'Curso criado',course_updated:'Curso atualizado',course_published:'Curso publicado',course_unpublished:'Curso despublicado',course_archived:'Curso arquivado',lesson_created:'Aula criada',lesson_updated:'Aula atualizada',invitation_email_sent:'Convite enviado por e-mail',recovery_email_sent:'Recuperação enviada por e-mail',recovery_code_issued:'Código de recuperação solicitado',recovery_code_verified:'Código de recuperação confirmado',recovery_email_failed:'Falha no envio da recuperação',recovery_accepted:'Senha redefinida pelo aluno',invitation_accepted:'Convite aceito',owner_validation_password_set:'Senha de homologação definida',technical_validation_restored:'Conteúdo restaurado após validação',student_report_exported:'Relatório de alunos exportado',content_save:'Rascunho salvo',content_publish:'Conteúdo publicado',content_unpublish:'Conteúdo despublicado',content_restore:'Versão restaurada como rascunho',media_reviewed:'Mídia revisada',upload_completed:'Upload concluído',upload_started:'Upload iniciado',upload_cancelled:'Upload cancelado',upload_rejected:'Upload recusado',support_status:'Situação do atendimento alterada',support_reply:'Resposta enviada',support_created:'Atendimento aberto',student_created:'Aluno criado',student_payment_verified:'Pagamento validado pela equipe',student_test_deleted:'Aluno de teste apagado',student_profile:'Perfil atualizado',student_validity:'Validade alterada',student_note:'Observação adicionada',student_role:'Permissão alterada',catalog_imported:'Catálogo importado',login:'Entrada na conta',logout:'Saída da conta',blocked:'Conta bloqueada',unblocked:'Conta desbloqueada',access_granted:'Acesso liberado',access_revoked:'Acesso revogado',invitation_issued:'Convite gerado',invitation_accepted:'Convite aceito',recovery_issued:'Recuperação gerada',recovery_accepted:'Senha recuperada',owner_validation_password_set:'Senha de homologação definida pelo responsável'})[value]||'Alteração registrada'
  async function mount(){
   const U=window.RVPlatformUI,{el,link,button,field,form,request,run,status,table,card,date,pill}=U
   const account=window.RVApi.account();if(!account?.roles?.includes('admin')){location.replace('/admin/entrar');return}
@@ -156,6 +156,49 @@
    const notes=el('ol',null,'platform-messages');for(const note of result.notes){const item=el('li',null,'platform-message');item.append(el('p',note.body),el('small',note.actor+' · '+date(note.at)));notes.append(item)}target.append(card('Observações internas',notes,form('Adicionar observação',[field('Observação','body','','textarea',{required:true,maxLength:2000})],'Salvar observação',async data=>{await request('/api/admin/students/'+id,{method:'PATCH',body:{action:'note',...data}});await student(target,id)})))
    target.append(card('Histórico de aulas',result.history.length?table(['Aula','Último acesso','Posição'],result.history.map(x=>['Dia '+x.day,date(x.last_opened_at),Math.round(x.position_seconds)+' s'])):el('p','Nenhuma aula aberta.')),card('Conclusões',result.progress.length?table(['Aula','Concluída em'],result.progress.map(x=>['Dia '+x.day,date(x.completed_at)])):el('p','Nenhuma aula marcada como concluída.')),card('Histórico de alterações',result.events.length?table(['Data','Evento','Área'],result.events.map(x=>[date(x.at),eventLabel(x.action),entityLabel(x.entity)])):el('p','Nenhuma alteração registrada.')))
    if(id!==account.id)target.append(card('Permissão administrativa',form('Acesso da equipe',[field('Permitir administração — concede acesso a alunos, aulas, mídias e relatórios','admin',result.roles.includes('admin'),'checkbox')],'Salvar permissão',async data=>{await request('/api/admin/students/'+id,{method:'PATCH',body:{action:'role',admin:data.admin==='on'}});await student(target,id)}),el('p','A alteração encerra as sessões da conta. A própria conta não pode mudar seus papéis neste formulário.')))
+   if(result.review)target.append(studentReviewCard(target,result))
+  }
+  function studentReviewCard(target,{user,review}){
+   const path='/api/admin/students/'+encodeURIComponent(user.id)
+   const section=card('Verificação do aluno'),controls=el('div',null,'platform-actions')
+   section.dataset.studentReview=''
+   const heading=section.querySelector('h2');heading.tabIndex=-1
+   if(review.providerPaid) section.append(pill('Pagamento confirmado pelo provedor','active'))
+   else if(review.verifiedAt) section.append(pill('Pagamento validado pela equipe','active'),el('p','Registrado em '+date(review.verifiedAt)+'.'))
+   else if(review.paymentHistory) section.append(pill('Histórico de pagamento','muted'),el('p','Consulte os pedidos do aluno para conferir o pagamento.'))
+   else section.append(pill('Pagamento a conferir','muted'))
+   if(review.canValidatePaid){
+    controls.append(button('Validar como aluno pago',()=>{
+     const content=el('div'),feedback=status()
+     content.append(el('p','Confirme se você já conferiu o pagamento de '+user.name+'. A matrícula e a validade do acesso são preservadas.'))
+     const prompt=dialog('Validar como aluno pago',content)
+     prompt.classList.add('platform-dialog--student-review')
+     content.append(button('Confirmar validação',btn=>run(btn,feedback,async()=>{
+      await request(path,{method:'PATCH',body:{action:'verify_payment',confirmed:true}})
+      prompt.close();await student(target,user.id)
+      target.querySelector('[data-student-review] h2')?.focus()
+     }),'button button--primary'),feedback)
+    }))
+   }
+   if(review.canDeleteTest){
+    controls.append(button('Apagar aluno teste',()=>{
+     const content=el('div')
+     content.append(el('p','Confirme que o cadastro de '+user.name+' foi usado para teste. A exclusão é definitiva e remove o acesso, as matrículas, o progresso e os atendimentos da conta.'),el('p','Digite o e-mail '+user.email+' para confirmar.','platform-hint'))
+     const email=field('E-mail da conta de teste','email','','email',{required:true,maxLength:254})
+     email.input.autocomplete='off'
+     const confirmation=form('Confirmação da exclusão',[email],'Apagar definitivamente',async({email})=>{
+      await request(path,{method:'DELETE',body:{email}})
+      prompt.close();await navigate('students')
+      globalStatus.textContent='Aluno de teste apagado.'
+     })
+     confirmation.querySelector('button[type=submit]').className='button button--danger'
+     content.append(confirmation)
+     const prompt=dialog('Apagar aluno teste',content)
+     prompt.classList.add('platform-dialog--student-review')
+    },'button button--danger'))
+   }
+   if(controls.childElementCount)section.append(controls)
+   return section
   }
   async function content(target,day){
    const result=await request('/api/admin/content'),media=await request('/api/admin/media'),lesson=result.lessons.find(x=>x.day===day)||result.lessons[0],select=field('Aula','day',lesson.day,'select',{choices:result.lessons.map(x=>({value:String(x.day),label:`Dia ${String(x.day).padStart(2,'0')} · ${x.published?'publicada':'rascunho'}`}))});select.input.addEventListener('change',()=>navigate('content',{day:select.input.value}))

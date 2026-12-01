@@ -1,8 +1,10 @@
 import {streamVideo} from '../review/handler.mjs'
 import {fail,requireAdmin} from './auth.mjs'
-import {adminWrite,audit,accountKind,readPlatformBody} from './admin-common.mjs'
+import {commercialPaymentSettings} from './mercado-pago.mjs'
+import {adminWrite,audit,accountKinds,readPlatformBody} from './admin-common.mjs'
 import {students,studentDetail,createStudent,editStudent,studentInvite} from './admin-students.mjs'
 import {changeAccess} from './admin-access.mjs'
+import {deleteTestStudent,verifyStudentPayment} from './student-review.mjs'
 import {supportList,supportRead,supportReply} from './support.mjs'
 import {metrics,auditLog,studentReport} from './metrics.mjs'
 import {contentRead,changeContent,versions} from './content.mjs'
@@ -18,8 +20,11 @@ export async function adminRoute(request,env,session,now,response){
  let match=path.match(/^\/api\/admin\/students\/([\w-]+)$/)
  if(match){
   if(method==='GET')return response(await studentDetail(env,match[1],now))
+  if(method==='DELETE')return response(await deleteTestStudent(env,session,match[1],await read(),now))
   if(method==='PATCH'){
-   const input=await read();return response(input.action?await editStudent(env,session,match[1],input,now):await changeAccess(env,session,match[1],input,now))
+   const input=await read()
+   if(input.action==='verify_payment')return response(await verifyStudentPayment(env,session,match[1],input,now))
+   return response(input.action?await editStudent(env,session,match[1],input,now):await changeAccess(env,session,match[1],input,now))
   }
  }
  match=path.match(/^\/api\/admin\/students\/([\w-]+)\/enrollments\/([a-z0-9-]{2,40})$/)
@@ -43,8 +48,9 @@ export async function adminRoute(request,env,session,now,response){
  }
  if(path==='/api/admin/audit'&&method==='GET')return response(await auditLog(env,url))
  if(path==='/api/admin/orders'&&method==='GET'){
-  const rows=await env.QA_DB.prepare('select o.id,o.user_id,o.provider,o.status,o.amount_cents,o.currency,o.created_at,o.paid_at,o.updated_at from platform_orders o join identity_metadata m on m.user_id=o.user_id where m.kind=? order by o.created_at desc limit 100').bind(accountKind(env)).all()
-  return response({ok:true,orders:rows.results,paymentsAvailable:false,message:'Gateway e webhook não homologados. Não é possível registrar pagamento ou executar reembolso por este painel.'})
+  const rows=await env.QA_DB.prepare('select o.id,o.user_id,o.provider,o.status,o.amount_cents,o.currency,o.created_at,o.paid_at,o.updated_at from platform_orders o join identity_metadata m on m.user_id=o.user_id where m.kind in (?,?) order by o.created_at desc limit 100').bind(...accountKinds(env)).all()
+  const commercial=!!commercialPaymentSettings(env)
+  return response({ok:true,orders:rows.results,paymentsAvailable:commercial,message:commercial?'Acompanhe aqui os pedidos conciliados pelo Mercado Pago. Reembolsos são gerenciados no Mercado Pago.':'Gateway e webhook não homologados. Não é possível registrar pagamento ou executar reembolso por este painel.'})
  }
  if(path==='/api/admin/support'&&method==='GET')return response(await supportList(env,session,true,url))
  match=path.match(/^\/api\/admin\/support\/([\w-]+)$/)
