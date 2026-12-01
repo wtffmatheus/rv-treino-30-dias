@@ -55,3 +55,14 @@ Em 01/12/2026, o proprietário forneceu as duas artes em PNG. Os arquivos WebP f
 - Convites a alunos com matrícula no RV30 e mensagens específicas de cadastro comercial e boas-vindas usam a logo quadrada. Recuperação de conta e os demais convites exibem a marca RV. As verificações de envio usaram uma caixa de saída simulada.
 - Uma revisão de layout reposicionou o destaque da landing e preservou a visibilidade do retrato da Rosângela. Comparação de bytes das imagens servidas, carregamento, proporção, ausência de filtros, sobreposição e rolagem horizontal conferidos em Chromium. Cinco telas em nove larguras, com 25 capturas locais em output/qa-previews/branding/local-final.
 - Próxima ação deste checkpoint: registrar a aprovação do CI, inspecionar a prévia do commit e registrar o resultado, sem promoção ao domínio comercial.
+
+## Checklist final e evidências
+
+- [x] Dois WebP publicados na allowlist, com pixels, dimensão e transparência conferidos contra os PNG fornecidos.
+- [x] Identidade do RV30 aplicada exclusivamente às superfícies do programa. Marca geral do RV preservada.
+- [x] npm test, lint, typecheck, build e dry-run do Worker passaram. Playwright local passou 52 testes focados. Quatro modelos de e-mail renderizados em Chromium com dados fictícios, sem envio.
+- [x] Branch feat/rv30-branding, commit de código 082d1747cb696d33ec07868a510776fcd3925972 enviado. GitHub Actions aprovado em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46692551600.
+- [x] Prévia protegida READY dpl_2Uj6chDwKdjmq12h55J9UkFKGadf, em https://rv-treino-30-dias-d248kflkz-matheus-silvas-projects-feb13148.vercel.app/.
+- [x] Prévia do SHA confirmada e revisada novamente após CI. Cinco telas em nove larguras, conferência da proporção renderizada, ausência de filtro, comparação byte a byte dos WebP servidos e verificação da marca institucional. Capturas em output/qa-previews/branding/preview-final.
+- [x] Inventário completo por git diff --name-status 72e1736 082d174. Alterações de marca e apresentação. Preço, lógica do checkout, webhook, documentos jurídicos e recursos institucionais verificados sem diferenças em relação à base.
+- [x] Sem promoção de domínio, merge na main, envio de e-mail ou cobrança real. Testes de telas autenticadas, confirmação e e-mails com fixtures.
