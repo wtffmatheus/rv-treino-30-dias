@@ -16,7 +16,7 @@
 .student-program::before{content:"";position:absolute;inset:-40% auto auto 60%;width:360px;height:360px;border-radius:50%;background:var(--accentSoft);filter:blur(40px);pointer-events:none}
 .student-program>*{position:relative}
 .student-program-heading{display:flex;align-items:center;gap:var(--space-5);margin-bottom:var(--space-5)}
-.student-program-heading img{width:76px;height:76px;border-radius:var(--radius);flex-shrink:0}
+.student-program-heading img{width:76px;height:76px;object-fit:contain;flex-shrink:0}
 .student-program-heading .eyebrow{font-size:12px;margin-bottom:var(--space-2)}
 .student-program h3{font-family:var(--font-display);font-size:clamp(28px,3vw,38px);line-height:1.1;margin:0}
 .student-program .status-label{font-size:14px}
@@ -95,7 +95,7 @@
 .plan-key {color:var(--muted);font-size:.9rem;margin:.4rem 0 1rem}
 .my-course-card {display:grid;grid-template-columns:minmax(170px,.7fr) 1fr;background:var(--panel);border-radius:14px;overflow:hidden}
 .my-course-cover {display:grid;align-content:end;gap:.7rem;padding:2rem;background:linear-gradient(0deg,var(--bg),transparent),url('/assets/brand/rv30-training-hero.webp') center 35% / cover}
-.my-course-cover img {width:64px;height:64px}
+.my-course-cover img {width:72px;height:72px;object-fit:contain}
 .my-course-copy {display:grid;gap:.75rem;justify-items:start;padding:clamp(1.3rem,3vw,3rem)}
 .student-progress-line {display:flex;flex-wrap:wrap;gap:1rem}
 .course-empty {padding:2rem;background:var(--panel);border-left:3px solid var(--accent)}

@@ -15,7 +15,7 @@
 .poster-label {align-self:start;margin-top:clamp(106px,15vh,145px);display:flex;align-items:center;justify-content:space-between}
 .poster-label .kicker {margin:0}
 .signature {color:var(--text);text-shadow:0 1px 5px var(--bg)}
-.hero-v2-title {align-self:center;justify-self:start;width:clamp(274px,31vw,500px);margin:clamp(16px,6svh,66px) 0 0 max(4%,calc((100% - 1360px)/2));background:#050505;border-radius:12px;overflow:hidden;box-shadow:0 14px 55px #0008}
+.hero-v2-title {align-self:center;justify-self:start;width:clamp(265px,29vw,460px);margin:clamp(16px,6svh,66px) 0 0 max(4%,calc((100% - 1360px)/2));pointer-events:none}
 .hero-v2-title span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hero-v2-title img {display:block;width:100%;height:auto;object-fit:contain}
 .hero-v2-panel {align-self:end;display:flex;align-items:end;justify-content:space-between;gap:2rem;padding-bottom:clamp(30px,5vw,64px)}
@@ -55,7 +55,7 @@
 .experience,.faq-section {background:var(--panel)}
 .student-preview {margin:2.2rem auto 0;background:var(--bg);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 18px 35px #020b122f}
 .preview-toolbar {display:flex;align-items:center;gap:.85rem;padding:.75rem 1.25rem;border-bottom:1px solid var(--line2)}
-.preview-toolbar img {width:38px;height:38px;border-radius:6px}
+.preview-toolbar img {flex:none;width:42px;height:42px;object-fit:contain}
 .preview-toolbar small {margin-left:auto;color:var(--muted)}
 .lesson-spread {display:grid;grid-template-columns:1.6fr 1fr}
 .preview-video {position:relative;isolation:isolate;min-height:290px;background:var(--panel)}
@@ -82,7 +82,7 @@
 .rv30-availability p {margin-top:.4rem}
 .price-card {border-radius:16px;padding:clamp(1.4rem,3vw,3.2rem)}
 .rv30-program-signature {display:flex;align-items:center;gap:.75rem;font-weight:650}
-.rv30-program-signature img {width:45px;height:45px;border-radius:8px}
+.rv30-program-signature img {flex:none;width:54px;height:54px;object-fit:contain}
 .price-main {font:800 clamp(2.7rem,5vw,5rem)/1.22 var(--font-display);letter-spacing:-.075em;margin-top:1rem}
 .price-total {margin:.8rem 0 1.4rem}
 .price-card .button {width:100%;justify-content:center}
@@ -139,7 +139,7 @@ footer {background:#091a27}
   .poster-label {flex-direction:column;align-items:flex-start;gap:.3rem}
   .signature {max-width:none;text-align:left;color:var(--soft)}
   .hero-v2-photo {width:100%;object-position:50% 27%;mask-image:linear-gradient(90deg,#0006,#000 23%,#000 78%,#0006)}
-  .hero-v2-title {justify-self:center;width:min(84%,420px);margin:3rem 0 0}
+  .hero-v2-title {justify-self:center;width:min(78%,400px);margin:3rem 0 0}
   .hero-v2-media::after {background:linear-gradient(0deg,var(--bg) 2%,#071621cf 27%,transparent 63%,#071621a6)}
   .hero-v2-panel {display:grid;gap:.85rem;padding-bottom:1.2rem}
   .hero-tagline {font-size:.87rem;margin-bottom:.35rem}

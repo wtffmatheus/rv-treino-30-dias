@@ -66,3 +66,11 @@ Em 01/12/2026, o proprietário forneceu as duas artes em PNG. Os arquivos WebP f
 - [x] Prévia do SHA confirmada e revisada novamente após CI. Cinco telas em nove larguras, conferência da proporção renderizada, ausência de filtro, comparação byte a byte dos WebP servidos e verificação da marca institucional. Capturas em output/qa-previews/branding/preview-final.
 - [x] Inventário completo por git diff --name-status 72e1736 082d174. Alterações de marca e apresentação. Preço, lógica do checkout, webhook, documentos jurídicos e recursos institucionais verificados sem diferenças em relação à base.
 - [x] Sem promoção de domínio, merge na main, envio de e-mail ou cobrança real. Testes de telas autenticadas, confirmação e e-mails com fixtures.
+
+## Revisão de transparência e encaixe em 01/12/2026
+
+- A pedido do proprietário, as duas artes foram retocadas no ImageGen para retirar o fundo escuro, limpar halos e preservar o desenho e os dizeres "RV30" e "DESAFIO 30 DIAS". As variantes foram comparadas sobre o azul-petróleo no Chromium. O retoque pode alterar detalhes de contorno e antialiasing em relação ao PNG recebido. Os WebP foram exportados sem perdas a partir das versões retocadas.
+- Horizontal: public/rv30/logo-horizontal.webp, 1920 × 819, RGBA, 265660 bytes, SHA-256 fc59381492671f08ff5f5b77d3b3429a22541d510cd4d909e72604c3f803907f.
+- Quadrada: public/rv30/logo-quadrada.webp, 1254 × 1254, RGBA, 269982 bytes, SHA-256 b2a466551f7efe9e06e46e57d98d3829bb6500888ae4803656b12e822782ae2f.
+- Removidas as caixas atrás das logos na landing e no checkout, preservado o contraste com o retrato e ajustadas as escalas nos componentes compactos. A identidade institucional continua na navegação geral, no login e no favicon. A edição ficou restrita à apresentação.
+- Validação local em Chromium: cinco telas, nove larguras entre 320 e 1920 px, 25 capturas. Conferidos alpha, proporções, carregamento das duas imagens, ausência das caixas, ausência de rolagem horizontal e sobreposição com o bloco de oferta. Lint, typecheck, build, dry-run do Worker e 52 testes de navegador passaram.
