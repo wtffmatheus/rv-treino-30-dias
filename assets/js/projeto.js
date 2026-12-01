@@ -32,7 +32,7 @@
       return `
         <article class="catalog-card ${available ? 'catalog-card--active' : ''}">
           <div class="catalog-card-top"><small>${course.eyebrow}</small>${available ? '<span>PROGRAMA DE 30 DIAS</span>' : '<span>EM PLANEJAMENTO</span>'}</div>
-          <h3>${course.title}</h3>
+          <div class="catalog-card-title">${course.brand?.logoSquare ? `<img src="${course.brand.logoSquare}" alt="" width="62" height="62" loading="lazy" decoding="async">` : ''}<h3>${course.title}</h3></div>
           <p>${course.description}</p>
           <div class="catalog-card-bottom"><div>${price}</div>${available ? `<button type="button" class="button button--secondary" data-buy="${course.id}">Conhecer inscrição</button>` : '<span class="rv-catalog-upcoming">Ainda não disponível para contratação</span>'}</div>
         </article>

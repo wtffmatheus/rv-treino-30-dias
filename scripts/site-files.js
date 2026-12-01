@@ -10,6 +10,7 @@ const files = [
   ...fs.readdirSync(root).filter((name) => name.endsWith('.html')),
   ...filesIn('assets'),
   'public/logo-rv.png', 'public/icons/favicon-64.png', 'public/icons/apple-touch-icon.png',
+  'public/rv30/logo-horizontal.webp', 'public/rv30/logo-quadrada.webp',
   '_headers', '_redirects', 'robots.txt', 'sitemap.xml'
 ]
 function assertPublishableFiles(list) {

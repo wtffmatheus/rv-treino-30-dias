@@ -27,16 +27,19 @@ export async function sendEmail(env,{to,subject,html,text,idempotencyKey},flow,f
  return{provider,messageId:result.id}
 }
 const siteOrigin=env=>String(env.EMAIL_ASSET_ORIGIN||'https://treino.rvfisiologista.com.br').replace(/\/$/,'')
-function layout(env,{preheader,title,body}){
+function layout(env,{preheader,title,body,rv30=false}){
  const origin=siteOrigin(env)
+ const brand=rv30
+  ? {path:'/public/rv30/logo-quadrada.webp',width:80,height:80,name:'RV Treino 30 Dias'}
+  : {path:'/public/logo-rv.png',width:100,height:49,name:'RV Fisiologia'}
  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>${escape(title)}</title></head>
 <body style="margin:0;padding:0;background:#061a22;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#e6f4f6">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">${escape(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#061a22;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#0b2a33;border:1px solid #1d4b55;border-radius:20px;overflow:hidden">
-<tr><td style="padding:28px 32px 18px;background:linear-gradient(135deg,#0d3a44,#0b2a33)"><img src="${origin}/assets/brand/rv30-logo.png" width="64" height="64" alt="RV 30" style="display:block;border:0;border-radius:14px"><p style="margin:16px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#67d7f6">RV Treino 30 Dias</p></td></tr>
+<tr><td style="padding:28px 32px 18px;background:linear-gradient(135deg,#0d3a44,#0b2a33)"><img src="${origin}${brand.path}" width="${brand.width}" height="${brand.height}" alt="${brand.name}" style="display:block;border:0"></td></tr>
 <tr><td style="padding:8px 32px 28px">${body}</td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid #1d4b55;font-size:12px;line-height:1.6;color:#8fb3ba">RV Treino 30 Dias · RV Fisiologia — Rosângela Varas, fisiologista.<br>Mensagem automática do acesso à plataforma <a href="${origin}" style="color:#67d7f6">treino.rvfisiologista.com.br</a>. Não responda a este e-mail.</td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid #1d4b55;font-size:12px;line-height:1.6;color:#8fb3ba">RV Fisiologia — Rosângela Varas, fisiologista.<br>Mensagem automática do acesso à plataforma <a href="${origin}" style="color:#67d7f6">treino.rvfisiologista.com.br</a>. Não responda a este e-mail.</td></tr>
 </table></td></tr></table></body></html>`
 }
 export function recoveryEmail(env,{name,code}){
@@ -49,10 +52,10 @@ export function recoveryEmail(env,{name,code}){
 <p style="margin:0;font-size:14px;line-height:1.6;color:#b7d0d5">Se você não solicitou a recuperação, ignore este e-mail. Sua senha atual continua valendo e ninguém terá acesso à sua conta sem este código.</p>`
  return{subject:`${code} é seu código do RV Treino 30 Dias`,html:layout(env,{preheader:`Código ${code} · expira em 10 minutos`,title:'Código de recuperação',body}),text:`RV Treino 30 Dias\n\nSeu código de recuperação: ${code}\nO código expira em 10 minutos e funciona uma única vez.\n\nSe você não solicitou a recuperação, ignore este e-mail. Sua senha atual continua valendo.\n\n${siteOrigin(env)}`}
 }
-export function invitationEmail(env,{name,link,courses,hours}){
+export function invitationEmail(env,{name,link,courses,hours,rv30=false}){
  const first=String(name||'').trim().split(/\s+/)[0]
  const greeting=first?`Olá, ${first}!`:'Olá!'
- const subject='Boas-vindas ao RV Treino 30 Dias'
+ const subject=rv30?'Boas-vindas ao RV Treino 30 Dias':'Boas-vindas à RV Fisiologia'
  const introduction='Que bom ter você com a gente. Aqui você pode acessar as aulas liberadas, treinar no seu ritmo e acompanhar seu progresso com a orientação da fisiologista Rosângela Varas.'
  const nextStep='Crie sua senha para entrar na Área do Aluno.'
  const expiry=`Este link é pessoal, vale por ${hours} horas e pode ser usado uma única vez.`
@@ -71,7 +74,7 @@ ${emailButton(link,'Criar minha senha')}
 <p style="margin:0;font-size:13px;line-height:1.6;color:#b7d0d5">Se você não esperava este convite, pode ignorar este e-mail.</p>`
  const courseList=courses.length?`Cursos liberados para você\n${courses.map(c=>'- '+c).join('\n')}\n\n`:''
  const text=`${subject}\n\n${greeting}\n\n${introduction}\n\n${courseList}${nextStep}\n${link}\n\n${expiry}\n\nA gente se vê nos treinos!\nEquipe RV Fisiologia\n\nSe você não esperava este convite, pode ignorar este e-mail.`
- return{subject,html:layout(env,{preheader:'Crie sua senha para acessar suas aulas e começar no seu ritmo.',title:subject,body}),text}
+ return{subject,html:layout(env,{preheader:'Crie sua senha para acessar suas aulas e começar no seu ritmo.',title:subject,body,rv30}),text}
 }
 
 function emailButton(link,label){
@@ -100,7 +103,7 @@ export function paymentWelcomeEmail(env,{name,link}){
 <p style="font-size:16px;line-height:1.65">${intro} ${detail}</p>
 ${emailButton(link,'Acessar minhas aulas')}
 <p style="margin:24px 0 0;font-size:15px;color:#dfebf1">A gente se vê nos treinos!<br><strong>Equipe RV Fisiologia</strong></p>`
- return{subject,html:layout(env,{preheader:'Seu acesso às aulas está liberado.',title:subject,body}),
+ return{subject,html:layout(env,{preheader:'Seu acesso às aulas está liberado.',title:subject,body,rv30:true}),
   text:[subject,greeting,intro,detail,link,'A gente se vê nos treinos!\nEquipe RV Fisiologia'].join('\n\n')}
 }
 
@@ -115,6 +118,6 @@ export function registrationEmail(env,{name,link}){
 <p style="font-size:16px;line-height:1.6">${message}</p>
 ${emailButton(link,'Confirmar meu e-mail')}
 <p style="font-size:14px;line-height:1.6;color:#b7d0d5">${expiry}</p>`
- return{subject,html:layout(env,{preheader:'Confirme seu endereço para concluir o cadastro.',title:subject,body}),
+ return{subject,html:layout(env,{preheader:'Confirme seu endereço para concluir o cadastro.',title:subject,body,rv30:true}),
   text:[subject,greeting,message,link,expiry].join('\n\n')}
 }

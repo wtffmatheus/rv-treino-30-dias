@@ -13,7 +13,8 @@
 .order-card-header-copy {padding:1.4rem;display:grid;align-content:space-between;min-height:220px}
 .order-card-header-copy>small {font-size:.73rem;letter-spacing:.11em}
 .order-product {display:flex;align-items:center;gap:.7rem}
-.order-product-mark img {width:45px;height:45px;border-radius:6px}
+.order-product-mark {flex:none;background:var(--bg);border-radius:8px}
+.order-product-mark img {display:block;width:64px;height:64px;object-fit:contain}
 .order-product strong,.order-product span {display:block}
 .order-card-body {position:relative;margin-top:-.8rem;border-radius:12px;padding:clamp(1.1rem,2.2vw,2rem)}
 .order-lines p,.order-total {display:flex;align-items:baseline;justify-content:space-between;gap:.8rem}

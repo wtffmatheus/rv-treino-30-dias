@@ -15,8 +15,9 @@
 .poster-label {align-self:start;margin-top:clamp(106px,15vh,145px);display:flex;align-items:center;justify-content:space-between}
 .poster-label .kicker {margin:0}
 .signature {color:var(--text);text-shadow:0 1px 5px var(--bg)}
-.hero-v2-title {align-self:center;width:min(84%,1560px);display:flex;justify-content:space-between;align-items:center;line-height:.84;font-size:clamp(6.5rem,20vw,20rem);font-style:italic;letter-spacing:-.095em; padding-right:.08em; pointer-events:none}
-.hero-v2-title em {font:inherit;letter-spacing:inherit;color:var(--accent)}
+.hero-v2-title {align-self:center;justify-self:start;width:clamp(274px,31vw,500px);margin:clamp(16px,6svh,66px) 0 0 max(4%,calc((100% - 1360px)/2));background:#050505;border-radius:12px;overflow:hidden;box-shadow:0 14px 55px #0008}
+.hero-v2-title span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hero-v2-title img {display:block;width:100%;height:auto;object-fit:contain}
 .hero-v2-panel {align-self:end;display:flex;align-items:end;justify-content:space-between;gap:2rem;padding-bottom:clamp(30px,5vw,64px)}
 .hero-tagline {font-size: .96rem; color:var(--soft); margin-bottom:.65rem}
 .hero-v2-panel h2 {font-size:clamp(2.4rem,4.7vw,5.4rem)}
@@ -88,6 +89,8 @@
 .catalog-grid {margin-top:2.2rem;border-top:1px solid var(--line2)}
 .catalog-card {display:grid;grid-template-columns:.8fr 1fr 1.1fr;align-items:center;gap:.7rem 2rem;padding:1.45rem 0;border-bottom:1px solid var(--line2)}
 .catalog-card-top {grid-column:1/-1;display:flex;align-items:baseline;gap:1rem;color:var(--accent2);font-size:.76rem;letter-spacing:.06em}
+.catalog-card-title {display:flex;align-items:center;gap:.7rem}
+.catalog-card-title img {flex:none;width:62px;height:62px;object-fit:contain}
 .catalog-card-top small {font:inherit}
 .catalog-card-bottom {display:grid;justify-items:start;gap:.65rem}
 .catalog-card-bottom small {display:block;color:var(--muted)}
@@ -136,7 +139,7 @@ footer {background:#091a27}
   .poster-label {flex-direction:column;align-items:flex-start;gap:.3rem}
   .signature {max-width:none;text-align:left;color:var(--soft)}
   .hero-v2-photo {width:100%;object-position:50% 27%;mask-image:linear-gradient(90deg,#0006,#000 23%,#000 78%,#0006)}
-  .hero-v2-title {width:94%;font-size:clamp(5rem,23vw,11.5rem);margin-top:1.5rem;text-shadow:0 2px 24px #07162155}
+  .hero-v2-title {justify-self:center;width:min(84%,420px);margin:3rem 0 0}
   .hero-v2-media::after {background:linear-gradient(0deg,var(--bg) 2%,#071621cf 27%,transparent 63%,#071621a6)}
   .hero-v2-panel {display:grid;gap:.85rem;padding-bottom:1.2rem}
   .hero-tagline {font-size:.87rem;margin-bottom:.35rem}
@@ -164,7 +167,7 @@ footer {background:#091a27}
 }
 @media(max-width:370px) {
   .poster-label {margin-top:75px}
-  .hero-v2-title {margin-top:0}
+  .hero-v2-title {margin-top:1.5rem}
   .hero-actions {gap:0 .5rem}
   .hero-actions .button {font-size:.85rem;padding:.7rem}
   .profile {grid-template-columns:1fr}

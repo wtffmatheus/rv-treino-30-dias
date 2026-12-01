@@ -86,9 +86,11 @@ export async function sendInvitation(env,session,id,now,purpose='invitation'){
  if(!emailProvider(env,'invitation'))return{sent:false,reason:'not_configured'}
  const user=await findUser(env,id),issued=await issueIdentityToken(env,session,id,purpose,now,INVITE_HOURS*3600000)
  const origin=String(env.EMAIL_ASSET_ORIGIN||'https://treino.rvfisiologista.com.br').replace(/\/$/,''),link=origin+'/entrar#'+new URLSearchParams({token:issued.token,type:purpose})
- const courses=purpose==='invitation'?(await studentEnrollments(env,id,now)).filter(x=>x.status==='active'||x.status==='scheduled').map(x=>x.title):[]
+ const enrollments=purpose==='invitation'?(await studentEnrollments(env,id,now)).filter(x=>x.status==='active'||x.status==='scheduled'):[]
+ const courses=enrollments.map(x=>x.title)
+ const rv30=enrollments.some(x=>x.courseId==='rv30')
  const template=purpose==='invitation'?invitationEmail:passwordLinkEmail
- try{await sendEmail(env,{to:user.email,...template(env,{name:user.name,link,courses,hours:INVITE_HOURS})},'invitation')}
+ try{await sendEmail(env,{to:user.email,...template(env,{name:user.name,link,courses,hours:INVITE_HOURS,rv30})},'invitation')}
  catch(error){console.error('invitation_email_failed',error?.code||error?.name||'unknown');await env.QA_DB.prepare('delete from identity_tokens where user_id=? and created_at=?').bind(id,now).run();return{sent:false,reason:'provider_error'}}
  try{await audit(env.QA_DB,session,'identity',id,purpose+'_email_sent',{},now).run()}
  catch(error){console.error('invitation_email_audit_failed',error?.code||error?.name||'unknown')}

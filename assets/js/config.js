@@ -47,7 +47,8 @@
         id: 'rv30',
         slug: 'rv30',
         brand: {
-          logoSquare: '/assets/brand/rv30-logo.png'
+          logoHorizontal: '/public/rv30/logo-horizontal.webp',
+          logoSquare: '/public/rv30/logo-quadrada.webp'
         },
         title: 'RV 30',
         tagline: 'Seu corpo. Seu ritmo. Sua evolução.',

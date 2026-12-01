@@ -39,3 +39,19 @@ docs/handoff/RV30_BRANDING_PROGRESS.md
 - Chromium na prévia com respostas de API simuladas: logo provisória carregada, capa e iniciais nos cursos sem marca, cabeçalho institucional, imagem sem filtros e com proporção preservada, sem sobreposição e sem rolagem horizontal de 320 a 1920 px. Cinco capturas e montagem inspecionada em output/qa-previews/branding/preview.
 - GitHub Actions desta revisão: https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46589013431. Aprovado. Depois do CI, a mesma prévia foi conferida novamente. A landing e o login também exibiram a marca institucional e o favicon original.
 - A busca em 95 arquivos ZIP com nomes associados a RV ou identidade visual também não encontrou o pacote ou as duas entradas solicitadas. Nenhum arquivo de imagem foi adicionado. Próxima ação dependente do envio: aplicar os originais na landing, catálogo, checkout, área e aulas do programa, metadados e confirmações de matrícula aplicáveis e cumprir o ciclo de validação.
+
+## Artes recebidas e implementação
+
+Em 01/12/2026, o proprietário forneceu as duas artes em PNG. Os arquivos WebP foram codificados sem perdas, sem recorte ou redimensionamento. A comparação do conteúdo decodificado confirmou igualdade de todos os bytes RGB ou RGBA em cada conversão. A transparência parcial e o contorno da arte quadrada são características da imagem recebida.
+
+| Arquivo publicado | Dimensões | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| public/rv30/logo-horizontal.webp | 1921 × 819, RGB | 445046 | fb32817d01d72f1a606c432762281dadc3475d848ae7bdffba91d0ad811a19cc |
+| public/rv30/logo-quadrada.webp | 1254 × 1254, RGBA | 372600 | 4f93cb51ac780312053a08b7133c8222d5ec45ded1ac29d59988783eff36c445 |
+
+- Fontes recebidas: Desafio RV30_ Fitness em Movimento.png, SHA-256 67fa095c6117239da4ff7e1434ea2571a5cbc3209f393e88006961ce7b369306; Logo Fitness RV30_ Desafio 30 Dias (1).png, SHA-256 dfb911f3fe9707acf5c2db634f4c4b11dfc4c6aca3157ee09830aa77902e609f.
+- Horizontal no destaque comercial e nas metatags Open Graph e Twitter. Quadrada na apresentação, card público, catálogo do aluno, resumo, identificação do produto no checkout, Aulas e confirmação. Imagens estáticas declaradas na allowlist. Os catálogos consomem a marca configurada por curso e preservam o tratamento dos cursos sem marca.
+- Cabeçalhos, rodapé institucional, marca do login, administração, favicon e PWA usam a identidade RV. As regras de preço, gateway, webhook, pagamento e matrícula e os documentos jurídicos permanecem iguais.
+- Convites a alunos com matrícula no RV30 e mensagens específicas de cadastro comercial e boas-vindas usam a logo quadrada. Recuperação de conta e os demais convites exibem a marca RV. As verificações de envio usaram uma caixa de saída simulada.
+- Uma revisão de layout reposicionou o destaque da landing e preservou a visibilidade do retrato da Rosângela. Comparação de bytes das imagens servidas, carregamento, proporção, ausência de filtros, sobreposição e rolagem horizontal conferidos em Chromium. Cinco telas em nove larguras, com 25 capturas locais em output/qa-previews/branding/local-final.
+- Próxima ação deste checkpoint: registrar a aprovação do CI, inspecionar a prévia do commit e registrar o resultado, sem promoção ao domínio comercial.

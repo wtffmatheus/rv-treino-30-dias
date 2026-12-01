@@ -86,7 +86,7 @@ const SCHEMAS=['backend/qa/schema.sql','backend/platform/student-schema.sql','ba
   assert.equal(outbox.length,1);const invite=outbox[0]
   assert.equal(invite.to,'novo.aluno@example.test');assert.equal(invite.subject,'Boas-vindas ao RV Treino 30 Dias')
   assert.match(invite.html,/Criar minha senha/);assert.match(invite.text,/Olá, Matheus/);assert.match(invite.text,/72 horas/)
-  assert.match(invite.html,/https:\/\/treino\.example\.test\/assets\/brand\/rv30-logo\.png/,'o e-mail usa a logo verdadeira do RV30')
+  assert.match(invite.html,/https:\/\/treino\.example\.test\/public\/rv30\/logo-quadrada\.webp/,'o e-mail usa a logo verdadeira do RV30')
   assert.match(invite.html,/Mobilidade Essencial/);assert.doesNotMatch(JSON.stringify(newStudent.body),/password|senha_temp/i,'o administrador não recebe senha')
   const inviteToken=invite.text.match(/#token=([a-f0-9]{64})&type=invitation/)[1]
   const dup=await a('/students',{method:'POST',body:{name:'Outro',email:'novo.aluno@example.test',courses:[]}})
@@ -153,7 +153,7 @@ const SCHEMAS=['backend/qa/schema.sql','backend/platform/student-schema.sql','ba
   assert.equal(unknown.status,200);assert.deepEqual(unknown.body,known.body,'e-mail inexistente recebe a mesma resposta')
   assert.equal(outbox.length,1,'somente a conta existente recebe e-mail');assert.equal((await db.prepare("select count(*) as n from qa_users where email='ninguem@example.test'").first()).n,0,'recuperação não cria contas')
   const mail=outbox[0];assert.equal(mail.to,'ana@example.test');const code=mail.text.match(/recuperação: (\d{6})/)[1]
-  assert.match(mail.html,/expira em 10 minutos/);assert.match(mail.html,/ignore este e-mail/);assert.match(mail.html,/rv30-logo\.png/)
+  assert.match(mail.html,/expira em 10 minutos/);assert.match(mail.html,/ignore este e-mail/);assert.match(mail.html,/\/public\/logo-rv\.png/)
   const stored=await db.prepare("select code_hash from recovery_codes where user_id='ana'").first();assert.notEqual(stored.code_hash,code);assert.doesNotMatch(stored.code_hash,new RegExp(code),'o código não é salvo em texto puro')
   assert.equal((await ask('ana@example.test')).status,200);assert.equal(outbox.length,1,'reenvio respeita intervalo mínimo de 60 s')
   const wrong=code==='000000'?'111111':'000000'

@@ -25,7 +25,7 @@ async function run() {
     assert.equal(body, fs.readFileSync(path.join(root, 'dist', file), 'utf8'), `${route}: conteúdo diferente do destino esperado`)
     checks.push({ route, status: response.status, file })
   }
-  for (const file of ['/assets/brand/rv30-logo.png', '/assets/brand/rv-rosangela-clinica.webp', '/assets/css/rv30.css']) {
+  for (const file of ['/assets/brand/rv30-logo.png', '/public/rv30/logo-horizontal.webp', '/public/rv30/logo-quadrada.webp', '/assets/brand/rv-rosangela-clinica.webp', '/assets/css/rv30.css']) {
     const response = await fetch(base + file, { signal: AbortSignal.timeout(10000) })
     assert.equal(response.status, 200, file)
     assert.ok((await response.arrayBuffer()).byteLength > 0, file)

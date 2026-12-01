@@ -57,7 +57,8 @@
 .course-right-rail .rail-stat-list {gap:.2rem}.rail-stat-list li {padding:.25rem .5rem;border:0}
 .mobile-day-picker,.rv-mobile-course-nav {display:none}
 .course-topline,.completion-row,.course-nav,.course-panel-head {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.course-topline>div {display:flex;align-items:center;gap:.7rem}
+.course-topline>div {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.course-program-mark {width:48px;height:48px;object-fit:contain}
 .day-pill {padding:.35rem .65rem;border-radius:4px;background:var(--accent);color:var(--bg);font-size:.78rem;font-weight:750}
 .course-title {margin:.8rem 0 .4rem;font-size:clamp(2rem,4.1vw,4.4rem)}
 .course-lead {max-width:76ch;color:var(--muted)}
