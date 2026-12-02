@@ -33,7 +33,7 @@ async function mockApi(page, options = {}) {
     if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, installmentPlan: state.installmentPlan, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
     if (url.pathname === '/api/account') {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
-      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, commercialCheckoutPreviewEligible: state.commercialCheckoutPreviewEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
+      return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : (state.buyerEmail || 'novo@example.test'), status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, commercialCheckoutPreviewEligible: state.commercialCheckoutPreviewEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
     }
     if (url.pathname === '/api/auth/login') {
       state.authenticated = true
@@ -225,6 +225,24 @@ test('API simulada: checkout exige conta autenticada antes de criar o pedido', a
   await expect(page.locator('[data-checkout-form]')).toBeHidden()
   await expect(page.locator('[data-simulate-payment]')).toBeHidden()
   expect(calls.some((call) => call.path === '/api/orders')).toBe(false)
+})
+
+test('Checkout mantém o aviso e o botão alinhados mesmo com e-mail longo', async ({ page }) => {
+  const { calls } = await mockApi(page, { authenticated: true, salesEnabled: true, buyerEmail: 'validacao'.repeat(11) + '@example.test' })
+  await page.goto('/checkout/rv30')
+  const section = page.getByRole('region', { name: 'Sua inscrição', exact: true })
+  const message = section.getByRole('status')
+  const action = section.getByRole('button', { name: 'Continuar para o pagamento', exact: true })
+  await expect(action).toBeVisible()
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const copyBox = await message.boundingBox()
+    const actionBox = await action.boundingBox()
+    expect(actionBox.x).toBe(copyBox.x)
+    expect(actionBox.y - copyBox.y - copyBox.height).toBeGreaterThanOrEqual(16)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+  }
+  expect(calls.some(call => call.path === '/api/orders')).toBe(false)
 })
 
 test('API simulada: avisos da inscrição acompanham a disponibilidade confirmada pelo servidor', async ({ page }) => {

@@ -13,6 +13,7 @@
   const productionBox = document.querySelector('[data-production-payment]')
   const productionButton = document.querySelector('[data-production-checkout]')
   const setupError = document.querySelector('[data-checkout-config-error]')
+  const setupMessage = document.querySelector('[data-checkout-message]')
   const paymentProviderLabels = {
     mercado_pago: 'Mercado Pago',
     asaas: 'Asaas',
@@ -28,7 +29,7 @@
     if (productionBox) productionBox.hidden = true
     if (setupError) {
       setupError.hidden = false
-      setupError.textContent = 'Inscrições em preparação. A compra será disponibilizada após a validação do pagamento e das aulas.'
+      setupMessage.textContent = 'Inscrições em preparação. A compra será disponibilizada após a validação do pagamento e das aulas.'
     }
     const testAmount = window.RVApi.testCheckoutAmountCents
     const paymentTest = Boolean(testAmount && (!auth.isLoggedIn() || auth.account()?.paymentTestEligible))
@@ -54,21 +55,21 @@
       document.querySelector('.secure-note small').textContent = 'Este checkout usa o ambiente produtivo. Confirmar o pagamento no Mercado Pago gera uma cobrança real.'
     }
     if (!auth.isLoggedIn()) {
-      setupError.textContent = commercialPreview ? 'Entre com a conta autorizada para abrir o checkout comercial.' : paymentTest ? 'Entre com a conta de validação para testar o pagamento.' : 'Entre em sua conta antes de continuar com a inscrição.'
+      setupMessage.textContent = commercialPreview ? 'Entre com a conta autorizada para abrir o checkout comercial.' : paymentTest ? 'Entre com a conta de validação para testar o pagamento.' : 'Entre em sua conta antes de continuar com a inscrição.'
       const link = document.createElement('a')
       link.href = '/entrar?next=/checkout/rv30'
       link.textContent = commercialPreview ? 'Entrar com a conta autorizada' : paymentTest ? 'Entrar com minha conta de teste' : 'Entrar ou criar minha conta'
       link.className = 'button button--primary'
-      setupError.append(document.createElement('br'), link)
+      setupError.append(link)
       return
     }
     const button = document.createElement('button')
     button.type = 'button'; button.className = 'button button--primary'
     button.textContent = paymentLabel
-    setupError.textContent = paymentTest
+    setupMessage.textContent = paymentTest
       ? 'Pagamento de homologação. Use o comprador e o cartão de teste do Mercado Pago.'
       : `A inscrição será vinculada à conta ${auth.account().email}. O valor e as condições serão exibidos no checkout seguro.`
-    setupError.append(document.createElement('br'), button)
+    setupError.append(button)
     const idempotencyKey = crypto.randomUUID()
     button.addEventListener('click', async () => {
       button.disabled = true
@@ -97,7 +98,7 @@
     if (form) form.hidden = true
     if (setupError) {
       setupError.hidden = false
-      setupError.textContent = 'Este produto não está disponível para compra.'
+      setupMessage.textContent = 'Este produto não está disponível para compra.'
     }
     return
   }
@@ -166,7 +167,7 @@
     if (form) form.hidden = true
     if (setupError) {
       setupError.hidden = false
-      setupError.textContent = 'Inscrições temporariamente indisponíveis. Estamos finalizando a confirmação do pagamento e a liberação segura das aulas.'
+      setupMessage.textContent = 'Inscrições temporariamente indisponíveis. Estamos finalizando a confirmação do pagamento e a liberação segura das aulas.'
     }
   }
 
@@ -198,7 +199,7 @@
 
     if (setupError) {
       setupError.hidden = false
-      setupError.textContent = 'Pagamento temporariamente indisponível. A configuração do gateway ainda não foi concluída.'
+      setupMessage.textContent = 'Pagamento temporariamente indisponível. A configuração do gateway ainda não foi concluída.'
     }
   })
 

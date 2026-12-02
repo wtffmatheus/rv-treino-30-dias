@@ -12,14 +12,14 @@
 <script src="assets/js/config.js?v=20261108-review" defer></script>
   <script src="assets/js/runtime.js?v=20261025" defer></script>
   <script src="assets/js/auth-demo.js?v=20261025" defer></script><script src="/assets/js/api-client.js?v=parcelamento" defer></script>
-  <script src="assets/js/checkout.js?v=20261130-producao" defer></script>
+  <script src="assets/js/checkout.js?v=inscricao-alinhada" defer></script>
   <link rel="icon" href="/public/icons/favicon-64.png" type="image/png">
 
 
   <link rel="stylesheet" href="/assets/css/tokens.css?v=navy1">
   <link rel="stylesheet" href="/assets/css/publico.css?v=navy1">
   <link rel="stylesheet" href="/assets/css/aplicativo.css?v=navy1">
-  <link rel="stylesheet" href="/assets/css/compra.css?v=preco-diario">
+  <link rel="stylesheet" href="/assets/css/compra.css?v=inscricao-alinhada">
 </head>
 <body class="portal-body rv-checkout">
   <header class="portal-header">
@@ -34,9 +34,11 @@
         <p class="portal-lead">Preencha seus dados para continuar ao ambiente de pagamento. O acesso ao RV 30 depende da confirmação da compra.</p></header>
     <div class="container checkout-grid">
 
-      <section class="checkout-card">
-        <h2>Sua inscrição</h2>
-        <div class="checkout-config-error" data-checkout-config-error hidden role="alert"></div>
+      <section class="checkout-card glass" aria-labelledby="checkout-registration-title">
+        <h2 id="checkout-registration-title">Sua inscrição</h2>
+        <div class="checkout-config-error" data-checkout-config-error hidden>
+          <p data-checkout-message role="status"></p>
+        </div>
 
         <form class="portal-form" data-checkout-form hidden>
           <label>Nome completo<input name="name" autocomplete="name" required placeholder="Seu nome"></label>

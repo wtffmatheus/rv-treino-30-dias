@@ -1,10 +1,14 @@
 .checkout-page {background:radial-gradient(ellipse at 78% 26%,#254156 0,transparent 49%);padding-bottom:5rem}
-.checkout-heading,.checkout-grid {max-width:1160px}
+.rv-checkout .portal-header-inner,.checkout-heading,.checkout-grid {max-width:1160px}
 .checkout-heading {padding-block:clamp(2.5rem,5vw,5rem) 2rem;border-bottom:1px solid var(--line2)}
 .checkout-heading .portal-lead {max-width:61ch;margin-top:1rem}
-.checkout-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.88fr);gap:clamp(2rem,8vw,8rem);align-items:start;margin-top:2rem}
-.checkout-card {padding-block:1rem}
-.checkout-card h2 {margin-bottom:1.25rem}
+.checkout-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:start;margin-top:2rem}
+.checkout-card {min-width:0;border-radius:16px;padding:clamp(1.15rem,2.25vw,1.75rem)}
+.checkout-card h2 {margin-bottom:.85rem}
+.checkout-card .checkout-config-error {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:var(--space-5);margin:0;padding:0;border:0;background:transparent}
+.checkout-config-error p {overflow-wrap:anywhere}
+.checkout-config-error .button {max-width:100%;white-space:normal;justify-content:center;text-align:center}
+.checkout-config-error [role="alert"] {color:var(--danger)}
 .checkout-card .portal-form {gap:1.2rem}
 .order-card {min-width:0}
 .order-card-header {position:relative;isolation:isolate;min-height:220px;overflow:hidden;border-radius:16px 16px 0 0;background:var(--panel)}
@@ -27,5 +31,5 @@
 .test-payment-box,.production-payment-box {margin-top:1rem;padding:1rem;background:var(--panel)}
 .test-payment-box p,.production-payment-box p {margin:.7rem 0}
 @media(prefers-reduced-motion:no-preference){.order-card {animation:enter .35s ease-out}.checkout-card {animation:enter .3s .08s ease-out backwards}}
-@media(max-width:760px){.checkout-grid{grid-template-columns:1fr;gap:2rem}.checkout-heading {padding-top:2rem}.order-card-header,.order-card-header-copy {min-height:180px}}
+@media(max-width:760px){.checkout-grid{grid-template-columns:1fr;gap:1.25rem}.checkout-config-error .button{width:100%}.checkout-heading {padding-top:2rem}.order-card-header,.order-card-header-copy {min-height:180px}}
 
