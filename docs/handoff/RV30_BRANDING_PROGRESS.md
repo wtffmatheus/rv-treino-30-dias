@@ -90,3 +90,10 @@ Quadrada
 - Código no commit f534afa26e7f983b57cd215b9464a0f52233d248 da branch feat/rv30-branding. npm test e GitHub Actions aprovados em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46751698928.
 - Prévia protegida READY dpl_dAk69uXsceiwPtHXAWX9oG64iLCb. Após o CI, Chromium verificou cinco telas em nove larguras e o alpha dos WebP servidos. Capturas em output/qa-previews/branding/transparente-preview. As telas com conta e confirmação usaram dados de teste.
 - Prévia em https://rv-treino-30-dias-5bfse6dz2-matheus-silvas-projects-feb13148.vercel.app/. Sem promoção para produção.
+
+## Publicação da identidade visual em 01/12/2026
+
+- Após autorização do proprietário, o domínio comercial foi promovido ao deploy Vercel dpl_93FtbhPGrjN6coUGaqiVXD9MA8Ry, SHA f534afa26e7f983b57cd215b9464a0f52233d248. Build de lançamento criado com skip-domain e verificado antes da promoção. GitHub Actions da revisão aprovado em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46751698928.
+- Deploy anterior preservado para rollback, dpl_BzQ8TbW8GVAPaujxbUvCWBjZrZ5C, SHA fc034682ea70009b02b5ac0e1fdb3ac4ed0fff30. A publicação foi estática. Não houve migração, alteração do Worker ou de configuração de pagamentos.
+- Depois da promoção, o alias treino.rvfisiologista.com.br resolveu para o novo deploy. Verificados o carregamento real dos dois WebP por comparação de bytes, botão da landing abrindo o checkout ao vivo, preço de R$ 499,00, prazo de 365 dias e proteção da API de conta sem sessão. Nenhuma compra ou envio real foi iniciado.
+- Também conferidas cinco superfícies em nove larguras no domínio. As telas com conta e confirmação usaram respostas simuladas. Capturas examinadas em output/qa-previews/branding/publicado.
