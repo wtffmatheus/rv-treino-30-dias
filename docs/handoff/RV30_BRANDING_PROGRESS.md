@@ -97,3 +97,9 @@ Quadrada
 - Deploy anterior preservado para rollback, dpl_BzQ8TbW8GVAPaujxbUvCWBjZrZ5C, SHA fc034682ea70009b02b5ac0e1fdb3ac4ed0fff30. A publicação foi estática. Não houve migração, alteração do Worker ou de configuração de pagamentos.
 - Depois da promoção, o alias treino.rvfisiologista.com.br resolveu para o novo deploy. Verificados o carregamento real dos dois WebP por comparação de bytes, botão da landing abrindo o checkout ao vivo, preço de R$ 499,00, prazo de 365 dias e proteção da API de conta sem sessão. Nenhuma compra ou envio real foi iniciado.
 - Também conferidas cinco superfícies em nove larguras no domínio. As telas com conta e confirmação usaram respostas simuladas. Capturas examinadas em output/qa-previews/branding/publicado.
+
+## Hierarquia do preço do RV30
+
+- Revisão 7586c7501d83d7bfb5ba36f69da5f5c25c6c3c4b. Valor de R$ 16,63 por dia de programa em destaque na página de vendas, catálogo, barra móvel e checkout. Total de R$ 499,00 em pagamento único logo abaixo, com fonte menor. Arte e legenda da campanha seguem a mesma hierarquia.
+- GitHub Actions aprovado em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46778609961. Prévia protegida READY dpl_7HFWNmigPzSBri3CtAxqgRQVuotP. Chromium após CI verificou posição, tamanho e valores em nove larguras para cada tela. Capturas em output/qa-previews/preco-diario/preview.
+- Alteração visual preparada em prévia. Preço real, limite de parcelas, gateway e domínio de produção sem alteração nesta etapa.
