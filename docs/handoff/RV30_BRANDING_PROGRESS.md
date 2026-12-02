@@ -111,3 +111,8 @@ Quadrada
 - Para ativar, conferir na conta Mercado Pago em Seu negócio → Custos → Checkouts se a condição sem acréscimos vai até 3x, se R$ 499,00 atende eventual valor mínimo e se 4x em diante continuam disponíveis com acréscimo ao comprador. Validar na tela do Checkout Pro com o cartão selecionado, antes de pagar. Preferências antigas podem manter o limite original até expirar.
 - A conta autenticada não pôde ser inspecionada pelo Chrome nesta sessão. O plano ainda não foi habilitado no Worker. Carrossel alternativo e legenda em marketing/lancamento-rv30/parcelamento-pendente, para usar após a validação da condição.
 - Verificação local com D1 e provedor simulados cobre preferência, 1x como padrão, 3x sem juros anunciado apenas quando habilitado e confirmação com acréscimo no total pago pelo comprador. O navegador verificou a exibição em nove larguras na página de vendas e no checkout. Nenhuma cobrança real.
+
+### Publicação da apresentação do preço
+
+- Frontend publicado no domínio em dpl_EjHXF6cFHYqTD5i3MbYC35uEGEts (b0e7fbf). CI aprovado em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46779723554. Deploy anterior para rollback dpl_93FtbhPGrjN6coUGaqiVXD9MA8Ry.
+- Site verificado antes e depois da promoção em 18 combinações de tela e largura. Checkout público abriu com R$ 16,63 por dia de programa e total de R$ 499,00 em pagamento único. API comercial segue ativa. Nenhuma cobrança, migração ou alteração no Worker. A condição 3x permanece oculta até validação e ativação na conta Mercado Pago.
