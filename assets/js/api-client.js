@@ -55,7 +55,9 @@
     document.querySelectorAll('[data-price-total], [data-order-total]').forEach(el => { el.textContent = api.priceCents ? money(api.priceCents) : 'A confirmar' })
     document.querySelectorAll('[data-price-daily], [data-order-daily]').forEach(el => { el.textContent = api.priceCents ? money(api.priceCents / 30) : 'A confirmar' })
     document.querySelectorAll('[data-access-duration]').forEach(el => { el.textContent = String(api.accessDurationDays || 365) })
-    document.querySelectorAll('.price-total, .order-lines, .order-total, .order-daily-note').forEach(el => { el.hidden = !api.priceCents })
+    document.querySelectorAll('.price-total, .order-lines, .order-total, .order-daily-note:not([data-installment-plan])').forEach(el => { el.hidden = !api.priceCents })
+    document.querySelectorAll('[data-installment-plan]').forEach(el => { el.hidden = !api.installmentPlan })
+    document.querySelectorAll('[data-single-payment]').forEach(el => { el.hidden = api.installmentPlan })
   }
   api.ready = (async () => {
     const status = await api.request('/api/config')
@@ -67,6 +69,7 @@
     api.recoveryMode = api.configured ? status.recoveryMode : null
     api.serverMode = api.configured || !config.testMode
     api.salesEnabled = api.configured && status.salesEnabled === true
+    api.installmentPlan = api.salesEnabled && status.installmentPlan?.interestFree === 3
     api.commercialCheckoutPreview = api.configured && status.commercialCheckoutPreview === true
     api.registrationEnabled = api.configured && status.registrationEnabled === true
     api.testCheckoutAmountCents = api.configured && api.qaOnly && status.testCheckout?.currency === 'BRL' &&

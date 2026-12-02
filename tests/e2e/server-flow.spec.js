@@ -30,7 +30,7 @@ async function mockApi(page, options = {}) {
     try { body = request.postDataJSON() } catch {}
     calls.push({ path: url.pathname, search: url.search, method: request.method(), body, headers: await request.allHeaders() })
     const json = (value, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(value) })
-    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
+    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, installmentPlan: state.installmentPlan, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
     if (url.pathname === '/api/account') {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
       return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : 'novo@example.test', status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, commercialCheckoutPreviewEligible: state.commercialCheckoutPreviewEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
@@ -244,6 +244,27 @@ test('API simulada: avisos da inscrição acompanham a disponibilidade confirmad
   await faq.locator('summary').click()
   await expect(page.locator('[data-sales-faq]')).toContainText('Você pode iniciar sua inscrição')
   expect(calls.some((call) => call.path === '/api/orders')).toBe(false)
+})
+
+test('API simulada: oferta e checkout publicam o parcelamento apenas quando informado pela API ativa', async ({ page }) => {
+  const { state, calls } = await mockApi(page, { salesEnabled:true, installmentPlan:{ interestFree:3 } })
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/')
+  await expect(page.locator('.price-installments')).toContainText('Até 3x sem juros no cartão.')
+  await expect(page.locator('.price-installments')).toContainText('A partir de 4x')
+  await expect(page.locator('.price-total [data-single-payment]')).toBeHidden()
+  await expect(page.locator('.mobile-buybar [data-installment-plan]')).toBeVisible()
+  await expect(page.locator('.catalog-card--active')).toContainText('Até 3x sem juros')
+  await expect(page.getByText('Como funciona o parcelamento?')).toBeVisible()
+  await page.goto('/checkout/rv30')
+  await expect(page.locator('[data-installment-plan]')).toBeVisible()
+  await expect(page.locator('.order-total [data-order-total]')).toHaveText(/R\$\s*499,00/)
+  await expect(page.locator('.order-total [data-single-payment]')).toBeHidden()
+  expect(calls.some(call => call.path === '/api/orders')).toBe(false)
+  state.installmentPlan=undefined
+  await page.reload()
+  await expect(page.locator('[data-installment-plan]')).toBeHidden()
+  await expect(page.locator('.order-total [data-single-payment]')).toBeVisible()
 })
 
 test('API indisponível: preço e prazo aprovados aparecem sem habilitar vendas ou simulação', async ({ page }) => {

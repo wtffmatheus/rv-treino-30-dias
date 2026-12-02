@@ -87,6 +87,8 @@
 .price-main strong {font:800 clamp(2.7rem,5vw,5rem)/1.12 var(--font-display);letter-spacing:-.075em}
 .price-main span {font-size:1rem;font-weight:700}
 .price-total {margin:.5rem 0 1.4rem;font-size:.875rem}
+.price-installments {margin:-.55rem 0 1.4rem;font-size:.875rem;color:var(--soft)}
+.price-installments strong {color:var(--text)}
 .price-card .button {width:100%;justify-content:center}
 .catalog-grid {margin-top:2.2rem;border-top:1px solid var(--line2)}
 .catalog-card {display:grid;grid-template-columns:.8fr 1fr 1.1fr;align-items:center;gap:.7rem 2rem;padding:1.45rem 0;border-bottom:1px solid var(--line2)}
@@ -166,7 +168,7 @@ footer {background:#091a27}
   .footer-grid {grid-template-columns:1fr 1fr;gap:1.4rem}
   .mobile-buybar {display:flex;border-block:1px solid var(--line2);padding:1rem 0}
   .mobile-buybar strong {display:block;color:var(--accent)}
-  .mobile-buybar small {display:block;color:var(--muted)}
+  .mobile-buybar small:not([hidden]) {display:block;color:var(--muted)}
   .colophon {border-top:0}
 }
 @media(max-width:370px) {

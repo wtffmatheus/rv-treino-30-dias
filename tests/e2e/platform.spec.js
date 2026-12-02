@@ -395,7 +395,7 @@ test('retratos reais da Rosangela estão carregados e sem distorção em desktop
       const buybar = page.locator('.mobile-buybar')
       await expect(buybar).toContainText('R$ 499,00')
       await expect(buybar.locator('strong')).toContainText('R$ 16,63')
-      await expect(buybar.locator('small')).toContainText('R$ 499,00')
+      await expect(buybar.locator('[data-price-total]')).toHaveText('R$ 499,00')
     }
     await page.goto('/checkout/rv30')
     const checkoutImg = page.locator('.order-card-photo')

@@ -30,7 +30,10 @@ export function commercialPaymentSettings(env){
  let site
  try{site=new URL(origin)}catch{return null}
  if(site.protocol!=='https:'||site.href!==site.origin+'/'||!String(env.PREVIEW_ORIGINS||'').split(',').includes(site.origin))return null
- return{token,seller,secret,origin:site.origin,test:false,provider:'mercado_pago',amountCents:accessTerms.PRICE_CENTS,keepValidationAccounts:env.KEEP_VALIDATION_ACCOUNTS==='true'}
+ // Enable only after confirming 3x without interest and later installments
+ // with buyer-paid interest in the seller's Checkout Pro settings.
+ const interestFreeInstallments=env.MP_COMMERCIAL_INSTALLMENT_PLAN==='3x-no-interest'?3:1
+ return{token,seller,secret,origin:site.origin,test:false,provider:'mercado_pago',amountCents:accessTerms.PRICE_CENTS,interestFreeInstallments,keepValidationAccounts:env.KEEP_VALIDATION_ACCOUNTS==='true'}
 }
 
 async function requestProvider(fetchImpl,settings,url,options={}){
@@ -63,6 +66,11 @@ export async function createPreference(fetchImpl,settings,order,email){
  if(!settings.test&&(!Array.isArray(methods)||!methods.some(method=>method.status==='active'&&PAYMENT_TYPES.has(method.payment_type_id))))
   fail(503,'PAYMENT_METHODS_UNAVAILABLE','O vendedor ainda não tem um meio de pagamento habilitado para este checkout.')
  const excluded=Array.isArray(methods)?[...new Set(methods.map(method=>method.payment_type_id).filter(id=>typeof id==='string'&&!PAYMENT_TYPES.has(id)))]:[]
+ const paymentMethods={
+  // An active plan uses the provider's maximum and per-card terms.
+  ...(settings.test||settings.interestFreeInstallments!==3?{installments:1}:{}),
+  ...(!settings.test?{excluded_payment_types:excluded.map(id=>({id}))}:{})
+ }
  const callback=settings.origin+'/pagamento/sucesso?pedido='+order.id
  const data=await requestProvider(fetchImpl,settings,API+'/checkout/preferences',{method:'POST',
   headers:{'Content-Type':'application/json','X-Idempotency-Key':order.id},
@@ -70,7 +78,7 @@ export async function createPreference(fetchImpl,settings,order,email){
    items:[{id:'rv30',title,currency_id:'BRL',quantity:1,unit_price:order.amount_cents/100}],
    ...(!settings.test?{payer:{email}}:{}),
    external_reference:order.id,expires:true,expiration_date_to:new Date(order.expires_at).toISOString(),
-   back_urls:{success:callback,failure:callback,pending:callback},auto_return:'approved',payment_methods:{installments:1,...(!settings.test?{excluded_payment_types:excluded.map(id=>({id}))}:{})},
+   back_urls:{success:callback,failure:callback,pending:callback},auto_return:'approved',payment_methods:paymentMethods,
    ...(settings.secret?{notification_url:settings.origin+'/api/webhooks/mercadopago?source_news=webhooks'}:{})
   })})
  const [item]=Array.isArray(data.items)?data.items:[]

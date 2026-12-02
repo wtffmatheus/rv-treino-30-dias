@@ -45,7 +45,10 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
    if(path==='/api/config'&&request.method==='GET'){
     await db.prepare('select count(*) as n from identity_metadata').first()
     const product=administration?(await getPublished()).course:{title:'RV 30',priceCents:49900,currency:'BRL',accessDurationDays:365}
-    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled:await salesReady(),...(await previewReady()?{commercialCheckoutPreview:true}:{}),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
+    const salesEnabled=await salesReady()
+    const installmentPlan=salesEnabled&&paymentSettings?.interestFreeInstallments===3
+      ?{installmentPlan:{interestFree:3}}:{}
+    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled,...installmentPlan,...(await previewReady()?{commercialCheckoutPreview:true}:{}),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
    }
    if(path==='/api/auth/login'&&request.method==='POST'){
     const result=await login(request,env,await readQaBody(request),time)

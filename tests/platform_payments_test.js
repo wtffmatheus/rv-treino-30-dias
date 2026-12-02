@@ -68,6 +68,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   const order=created.body.order
   assert.equal(order.amountCents,50)
   assert.equal(draft.items[0].unit_price,0.5)
+  assert.equal(draft.payment_methods.installments,1)
   assert.equal(draft.external_reference,order.id)
   assert.equal(draft.back_urls.success,origin+'/pagamento/sucesso?pedido='+order.id)
   assert.equal((await create()).body.order.id,order.id)
@@ -193,6 +194,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   assert.equal(commercialOrder.body.order.test,false)
   assert.equal(draft.items[0].unit_price,499)
   assert.equal(draft.payer.email,'commercial@example.test')
+  assert.equal(draft.payment_methods.installments,1)
   assert.deepEqual(draft.payment_methods.excluded_payment_types,[{id:'debit_card'},{id:'ticket'}])
   payment={...payment,id,status:'approved',date_approved:new Date(now).toISOString(),live_mode:false,payer:{id:'1122'},currency_id:'BRL',transaction_amount:499,external_reference:liveId,order:{id:merchantId,type:'mercadopago'}}
   merchant={...merchant,id:merchantId,external_reference:liveId,preference_id:preference,total_amount:499,payments:[{id}]}
@@ -206,6 +208,21 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   assert.equal(liveOrder.welcomeSent,true)
   assert.deepEqual(outbox.at(-1).message.to,['commercial@example.test'])
   assert.equal((await call('/orders/'+liveId,{runtime:env,cookie:student})).status,404)
+  const plan={...commercialEnv,MP_COMMERCIAL_INSTALLMENT_PLAN:'3x-no-interest'}
+  assert.equal((await call('/config',{runtime:commercialEnv,handler:publicApp})).body.installmentPlan,undefined)
+  assert.equal((await call('/config',{runtime:{...plan,PUBLIC_SALES_ENABLED:'false'},handler:publicApp})).body.installmentPlan,undefined)
+  assert.deepEqual((await call('/config',{runtime:plan,handler:publicApp})).body.installmentPlan,{interestFree:3})
+  id='1003';merchantId='2003';preference=seller+'-'+randomUUID()
+  const financed=await call('/orders',{runtime:plan,handler:publicApp,method:'POST',cookie:otherBuyer,headers:{Origin:origin,'Idempotency-Key':randomUUID()},body:{productId:'rv30'}})
+  assert.equal(financed.status,201)
+  assert.equal(draft.items[0].unit_price,499)
+  assert.equal(draft.payment_methods.installments,undefined)
+  assert.deepEqual(draft.payment_methods.excluded_payment_types,[{id:'debit_card'},{id:'ticket'}])
+  const financedId=financed.body.order.id
+  payment={...payment,id,external_reference:financedId,installments:6,transaction_details:{total_paid_amount:548.70},order:{id:merchantId,type:'mercadopago'}}
+  merchant={...merchant,id:merchantId,external_reference:financedId,preference_id:preference,total_amount:499,payments:[{id}]}
+  assert.equal((await notify(true,plan)).status,200)
+  assert.equal((await call('/orders/'+financedId,{runtime:plan,cookie:otherBuyer})).body.order.status,'approved')
   console.log('Mercado Pago: confirmação, matrícula e e-mail testados em D1 local para compra simulada de R$ 0,50 e checkout comercial simulado de R$ 499,00.')
  }finally{await mf.dispose()}
 })().catch(error=>{console.error(error);process.exitCode=1})

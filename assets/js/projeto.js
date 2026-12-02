@@ -26,7 +26,7 @@
       const available = course.status === 'available'
       const verifiedPrice = window.RVApi?.serverMode ? window.RVApi.priceCents : course.priceCents
       const price = available && verifiedPrice
-        ? `<strong>${money(verifiedPrice / course.totalDays)} por dia de programa</strong><small>${money(verifiedPrice)} · pagamento único</small><small>${course.accessDurationDays || 365} dias de acesso</small>`
+        ? `<strong>${money(verifiedPrice / course.totalDays)} por dia de programa</strong><small>${money(verifiedPrice)}${window.RVApi?.installmentPlan ? '' : ' · pagamento único'}</small>${window.RVApi?.installmentPlan ? '<small>Até 3x sem juros · a partir de 4x com juros</small>' : ''}<small>${course.accessDurationDays || 365} dias de acesso</small>`
         : '<strong>A confirmar</strong><small>Inscrições em preparação</small>'
 
       return `

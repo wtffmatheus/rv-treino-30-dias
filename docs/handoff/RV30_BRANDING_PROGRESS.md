@@ -103,3 +103,11 @@ Quadrada
 - Revisão 7586c7501d83d7bfb5ba36f69da5f5c25c6c3c4b. Valor de R$ 16,63 por dia de programa em destaque na página de vendas, catálogo, barra móvel e checkout. Total de R$ 499,00 em pagamento único logo abaixo, com fonte menor. Arte e legenda da campanha seguem a mesma hierarquia.
 - GitHub Actions aprovado em https://github.com/wtffmatheus/rv-treino-30-dias/actions/runs/46778609961. Prévia protegida READY dpl_7HFWNmigPzSBri3CtAxqgRQVuotP. Chromium após CI verificou posição, tamanho e valores em nove larguras para cada tela. Capturas em output/qa-previews/preco-diario/preview.
 - Alteração visual preparada em prévia. Preço real, limite de parcelas, gateway e domínio de produção sem alteração nesta etapa.
+
+## Parcelamento do RV30
+
+- Condição solicitada em 01/12/2026. Até 3x sem juros no cartão para o comprador. A partir de 4x, com juros do Mercado Pago por conta do comprador. O provedor informa opções, parcelas e total ao selecionar o cartão.
+- O Checkout Pro atual limita preferências a 1x. A implementação permite que novas preferências sigam o limite da conta somente com MP_COMMERCIAL_INSTALLMENT_PLAN=3x-no-interest. O site só anuncia esse plano quando a API comercial o confirma. Homologação mantém 1x. A cobrança-base permanece em R$ 499,00.
+- Para ativar, conferir na conta Mercado Pago em Seu negócio → Custos → Checkouts se a condição sem acréscimos vai até 3x, se R$ 499,00 atende eventual valor mínimo e se 4x em diante continuam disponíveis com acréscimo ao comprador. Validar na tela do Checkout Pro com o cartão selecionado, antes de pagar. Preferências antigas podem manter o limite original até expirar.
+- A conta autenticada não pôde ser inspecionada pelo Chrome nesta sessão. O plano ainda não foi habilitado no Worker. Carrossel alternativo e legenda em marketing/lancamento-rv30/parcelamento-pendente, para usar após a validação da condição.
+- Verificação local com D1 e provedor simulados cobre preferência, 1x como padrão, 3x sem juros anunciado apenas quando habilitado e confirmação com acréscimo no total pago pelo comprador. O navegador verificou a exibição em nove larguras na página de vendas e no checkout. Nenhuma cobrança real.
