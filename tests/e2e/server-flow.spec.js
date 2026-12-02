@@ -256,7 +256,7 @@ test('API indisponível: preço e prazo aprovados aparecem sem habilitar vendas 
   })
   await page.route('**/api/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'BACKEND_NOT_CONFIGURED', message: 'As inscrições estão em preparação.' }) }))
   await page.goto('/')
-  await expect(page.locator('#investimento .price-main')).toContainText('R$ 499,00')
+  await expect(page.locator('#investimento .price-total')).toContainText('R$ 499,00')
   await expect(page.locator('#investimento .rv30-access-term')).toContainText('365 dias de acesso')
   await expect(page.locator('.hero-actions [data-buy]')).toBeDisabled()
   await page.goto('/checkout/rv30')

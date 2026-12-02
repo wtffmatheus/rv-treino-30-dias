@@ -197,8 +197,8 @@ test('modelo JSON do Google Drive cobre 30 aulas MOV sem links inventados', asyn
 test('identidade RV 30: marca do pacote, fotos fornecidas e resumo do checkout', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.hero-v2-media .hero-v2-photo')).toHaveAttribute('src', '/assets/brand/rv-rosangela-clinica.webp')
-  await expect(page.locator('#investimento .price-total [data-price-daily]')).toContainText('R$ 16,63')
-  await expect(page.locator('#investimento .price-main [data-price-total]')).toContainText('R$ 499,00')
+  await expect(page.locator('#investimento .price-main [data-price-daily]')).toContainText('R$ 16,63')
+  await expect(page.locator('#investimento .price-total [data-price-total]')).toContainText('R$ 499,00')
   await expect(page.locator('.hero-v2-title')).toHaveAccessibleName('RV 30 — Desafio 30 Dias')
   await expect(page.locator('.hero-v2-title img')).toHaveAttribute('src', '/public/rv30/logo-horizontal.webp')
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://treino.rvfisiologista.com.br/public/rv30/logo-horizontal.webp')
@@ -394,7 +394,7 @@ test('retratos reais da Rosangela estão carregados e sem distorção em desktop
     if (width === 390) {
       const buybar = page.locator('.mobile-buybar')
       await expect(buybar).toContainText('R$ 499,00')
-      await expect(buybar.locator('strong')).toContainText('RV 30')
+      await expect(buybar.locator('strong')).toContainText('R$ 16,63')
       await expect(buybar.locator('small')).toContainText('R$ 499,00')
     }
     await page.goto('/checkout/rv30')
@@ -425,8 +425,8 @@ test('marca institucional RV Fisiologia e pacote RV 30 sem textos quebrados no c
 test('preço aprovado e acesso de 365 dias separados da sequência de 30 dias', async ({ page }) => {
   await page.goto('/')
   const price = page.locator('#investimento')
-  await expect(price.locator('.price-main')).toContainText('R$ 499,00')
-  await expect(price.locator('.price-total')).toContainText('R$ 16,63')
+  await expect(price.locator('.price-main')).toContainText('R$ 16,63')
+  await expect(price.locator('.price-total')).toContainText('R$ 499,00')
   await expect(price.locator('.price-total')).toContainText('Não é cobrança diária')
   await expect(price.locator('.rv30-availability')).toContainText('Inscrições em preparação')
   const accessFaq = page.locator('details').filter({ hasText: 'Os 30 dias são o prazo de acesso?' })

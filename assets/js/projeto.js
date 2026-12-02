@@ -26,7 +26,7 @@
       const available = course.status === 'available'
       const verifiedPrice = window.RVApi?.serverMode ? window.RVApi.priceCents : course.priceCents
       const price = available && verifiedPrice
-        ? `<strong>${money(verifiedPrice)}</strong><small>Programa de 30 dias · ${course.accessDurationDays || 365} dias de acesso</small>`
+        ? `<strong>${money(verifiedPrice / course.totalDays)} por dia de programa</strong><small>${money(verifiedPrice)} · pagamento único</small><small>${course.accessDurationDays || 365} dias de acesso</small>`
         : '<strong>A confirmar</strong><small>Inscrições em preparação</small>'
 
       return `
@@ -56,7 +56,7 @@
     const enrollmentCopy = enrollmentOpen ? {
       '[data-sales-summary]': 'Inscrições disponíveis. Confira as condições do RV 30 antes de concluir a compra.',
       '[data-sales-label]': 'Inscrições disponíveis',
-      '[data-sales-detail]': 'R$ 499,00 pelo programa, pagamento único — menos de R$ 17 por dia considerando os 30 dias. Acesso de 365 dias a partir do pagamento aprovado. Consulte as formas de pagamento no checkout Mercado Pago.',
+      '[data-sales-detail]': 'Consulte o equivalente diário e o valor total ao lado. O pagamento é feito pelo Mercado Pago.',
       '[data-sales-faq]': 'Você pode iniciar sua inscrição pelos botões desta página. O acesso ao programa depende da confirmação do pagamento.'
     } : {
       '[data-sales-summary]': 'Inscrições em preparação. A compra será disponibilizada após a liberação do programa.',

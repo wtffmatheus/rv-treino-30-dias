@@ -83,8 +83,10 @@
 .price-card {border-radius:16px;padding:clamp(1.4rem,3vw,3.2rem)}
 .rv30-program-signature {display:flex;align-items:center;gap:.75rem;font-weight:650}
 .rv30-program-signature img {flex:none;width:54px;height:54px;object-fit:contain}
-.price-main {font:800 clamp(2.7rem,5vw,5rem)/1.22 var(--font-display);letter-spacing:-.075em;margin-top:1rem}
-.price-total {margin:.8rem 0 1.4rem}
+.price-main {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .6rem;color:var(--accent);margin-top:1rem}
+.price-main strong {font:800 clamp(2.7rem,5vw,5rem)/1.12 var(--font-display);letter-spacing:-.075em}
+.price-main span {font-size:1rem;font-weight:700}
+.price-total {margin:.5rem 0 1.4rem;font-size:.875rem}
 .price-card .button {width:100%;justify-content:center}
 .catalog-grid {margin-top:2.2rem;border-top:1px solid var(--line2)}
 .catalog-card {display:grid;grid-template-columns:.8fr 1fr 1.1fr;align-items:center;gap:.7rem 2rem;padding:1.45rem 0;border-bottom:1px solid var(--line2)}
@@ -93,6 +95,7 @@
 .catalog-card-title img {flex:none;width:62px;height:62px;object-fit:contain}
 .catalog-card-top small {font:inherit}
 .catalog-card-bottom {display:grid;justify-items:start;gap:.65rem}
+.catalog-card-bottom strong {color:var(--accent)}
 .catalog-card-bottom small {display:block;color:var(--muted)}
 .rv-catalog-upcoming {font-size:.85rem;color:var(--muted)}
 .faq-layout {align-items:start;grid-template-columns:.8fr 1.2fr}
@@ -162,6 +165,7 @@ footer {background:#091a27}
   .catalog-card-top {flex-wrap:wrap;gap:.3rem .75rem}
   .footer-grid {grid-template-columns:1fr 1fr;gap:1.4rem}
   .mobile-buybar {display:flex;border-block:1px solid var(--line2);padding:1rem 0}
+  .mobile-buybar strong {display:block;color:var(--accent)}
   .mobile-buybar small {display:block;color:var(--muted)}
   .colophon {border-top:0}
 }
