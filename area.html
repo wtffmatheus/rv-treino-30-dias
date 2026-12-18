@@ -13,12 +13,12 @@
   <link rel="icon" href="/public/icons/favicon-64.png" type="image/png">
 <script src="assets/js/config.js?v=20261108-review" defer></script>
   <script src="assets/js/runtime.js?v=20261025" defer></script>
-  <script src="assets/js/auth-demo.js?v=20261025" defer></script><script src="/assets/js/api-client.js?v=20261108-admin" defer></script>
+  <script src="assets/js/auth-demo.js?v=20261025" defer></script><script src="/assets/js/api-client.js?v=rv30-20261217" defer></script>
   <script src="assets/js/content.js?v=20261025" defer></script>
-  <script src="assets/js/cardio.js?v=20261025" defer></script>
+  <script src="assets/js/cardio.js?v=rv30-20261217" defer></script>
   <script src="/assets/js/lesson-activity.js?v=20261107-player" defer></script>
   <script src="/assets/js/lesson-player.js?v=20261107-player" defer></script>
-  <script src="assets/js/area.js?v=20261108-review" defer></script>
+  <script src="assets/js/area.js?v=rv30-20261217" defer></script>
 
 
   <link rel="stylesheet" href="/assets/css/tokens.css?v=navy1">
@@ -142,7 +142,7 @@
             <div><small>SEU PRIMEIRO PASSO</small><h2 id="cardio-title">Sua faixa cardíaca de treino</h2></div>
             <small>Estimativa educativa</small>
           </div>
-          <p class="rv-cardio-intro">Informe sua idade e sua frequência cardíaca (FC) de repouso. Se realizou teste de esforço, informe também a FC máxima observada. O cálculo usa o método de Karvonen, com os intervalos apresentados por Newton Nunes.</p>
+          <p class="rv-cardio-intro">Informe sua idade e sua frequência cardíaca (FC) de repouso. Se realizou teste de esforço, informe também a FC máxima observada. O cálculo usa o método de Karvonen, com os percentuais do RV30. Escolha o nível indicado pelo profissional que acompanha seu treino. A frequência semanal por si só não determina sua intensidade ideal.</p>
           <form data-cardio-form>
             <div class="rv-cardio-fields">
               <label>Idade (anos)<input type="number" name="age" required min="18" max="100" step="1" placeholder="Ex.: 35" autocomplete="off"></label>
@@ -151,8 +151,12 @@
               <label>Condicionamento físico
                 <select name="level" required>
                   <option value="">Selecione</option>
-                  <option value="sedentario">Sedentário — 50% a 70%</option>
-                  <option value="treinado">Treinado — 60% a 80%</option>
+                  <option value="orientado40">40% — somente com orientação individual</option>
+                  <option value="sedentario">Sedentário há mais de 1 ano — 50%</option>
+                  <option value="orientado70">70% — somente com orientação individual</option>
+                  <option value="treinado3">Treinado · 3 vezes por semana — 60%</option>
+                  <option value="treinado5">Treinado · 5 vezes por semana — 75%</option>
+                  <option value="treinado7">Treinado · 7 vezes por semana — 80%</option>
                   <option value="atleta">Atleta — 65% a 85%</option>
                 </select>
               </label>
@@ -165,7 +169,7 @@
           </form>
           <p data-cardio-feedback role="status" aria-live="polite"></p>
           <div class="rv-cardio-results" data-cardio-results hidden>
-            <small>FAIXA ESTIMADA PARA TREINO AERÓBICO</small>
+            <small>REFERÊNCIA ESTIMADA PARA TREINO AERÓBICO</small>
             <strong data-cardio-limits></strong>
             <small data-cardio-source></small>
             <div class="rv-cardio-compare">
@@ -178,7 +182,7 @@
         </section>
 
         <div class="completion-row">
-          <p><strong data-complete-title>Terminou este conteúdo?</strong><small data-complete-copy>Marque como concluído para salvar seu progresso.</small></p>
+          <p><strong data-complete-title>Terminou este conteúdo?</strong><small data-complete-copy role="status" aria-live="polite">Marque como concluído para salvar seu progresso.</small></p>
           <button class="button button--primary" type="button" data-complete>Marcar como concluído</button>
         </div>
 

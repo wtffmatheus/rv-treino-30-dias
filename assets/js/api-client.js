@@ -54,6 +54,7 @@
     const money = value => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value / 100)
     document.querySelectorAll('[data-price-total], [data-order-total]').forEach(el => { el.textContent = api.priceCents ? money(api.priceCents) : 'A confirmar' })
     document.querySelectorAll('[data-price-daily], [data-order-daily]').forEach(el => { el.textContent = api.priceCents ? money(api.priceCents / 30) : 'A confirmar' })
+    document.querySelectorAll('[data-rv-offer]').forEach(el => { el.hidden = !api.offer })
     document.querySelectorAll('[data-access-duration]').forEach(el => { el.textContent = String(api.accessDurationDays || 365) })
     document.querySelectorAll('.price-total, .order-lines, .order-total, .order-daily-note:not([data-installment-plan])').forEach(el => { el.hidden = !api.priceCents })
     document.querySelectorAll('[data-installment-plan]').forEach(el => { el.hidden = !api.installmentPlan })
@@ -80,6 +81,8 @@
     api.priceCents = serverProduct?.currency === 'BRL' && Number.isInteger(serverProduct.priceCents) && serverProduct.priceCents > 0
       ? serverProduct.priceCents
       : approvedProduct?.currency === 'BRL' && Number.isInteger(approvedProduct.priceCents) && approvedProduct.priceCents > 0 ? approvedProduct.priceCents : null
+    api.offer = api.salesEnabled && serverProduct?.offer?.code === 'NATAL10' && api.priceCents === 44910
+      ? serverProduct.offer : null
     api.accessDurationDays = Number.isInteger(serverProduct?.accessDurationDays) && serverProduct.accessDurationDays > 0
       ? serverProduct.accessDurationDays
       : approvedProduct?.accessDurationDays || 365
@@ -128,7 +131,7 @@
       },
       setDayComplete: async (id, day, complete) => {
         if (id !== 'rv30') return unavailable()
-        const result = await api.request(`/api/courses/rv30/progress/${day}`, { method: 'PUT', body: { complete } })
+        const result = await api.request(`/api/courses/rv30/progress/${day}`, { method: 'PUT', keepalive: true, body: { complete } })
         if (result.ok) course.progress = complete ? [...new Set([...course.progress, day])] : course.progress.filter(value => value !== day)
         return result
       },

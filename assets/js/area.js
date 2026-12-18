@@ -273,7 +273,6 @@
 
   function renderContent() {
     const item = CONTENT.find(value=>value.day===selectedDay)
-    const done = new Set(progressDays())
     if (!item) return
 
     $('[data-day-pill]').textContent = item.day === 0 ? 'INTRODUÇÃO' : `DIA ${String(item.day).padStart(2, '0')}`
@@ -287,7 +286,6 @@
     informed.textContent=item.durationInformed?'Duração informada: '+item.durationInformed:''
     $('[data-type]').textContent = item.type
     $('[data-objective]').textContent = item.objective
-    $('[data-content-status]').textContent = done.has(item.day) ? 'Conteúdo concluído' : 'Conteúdo disponível'
     const warning = item.instructions.find(([title]) => title === 'Aviso')
     const tipBox = $('[data-tip-box]')
     if (tipBox) {
@@ -297,12 +295,7 @@
     $('[data-instructions]').innerHTML = item.instructions.filter(([title]) => title !== 'Aviso').map(([title, text]) => `<li><div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></div></li>`).join('')
     selectTab('sobre')
 
-    const button = $('[data-complete]')
-    const complete = done.has(item.day)
-    button.textContent = complete ? '✓ Concluído' : 'Marcar como concluído'
-    button.setAttribute('aria-pressed', String(complete))
-    button.classList.toggle('button--secondary', complete)
-    button.classList.toggle('button--primary', !complete)
+    renderCompletion(item)
 
     const index=CONTENT.findIndex(value=>value.day===item.day)
     $('[data-prev]').disabled = index<=0
@@ -325,10 +318,6 @@
         }
       })
     }
-    if (serverMode) {
-      button.disabled = !item.available
-      $('[data-content-status]').textContent = item.available ? (done.has(item.day) ? 'Conteúdo concluído' : 'Aula disponível') : 'Vídeo em preparação'
-    }
     renderComments(item)
     renderSidebar()
     renderProgress()
@@ -348,11 +337,56 @@
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 
+  const saving = new Set()
+  const messages = new Map()
+  function renderCompletion(item) {
+    const button = $('[data-complete]')
+    const complete = progressDays().includes(item.day)
+    button.textContent = complete ? '✓ Concluído' : 'Marcar como concluído'
+    button.setAttribute('aria-pressed', String(complete))
+    button.classList.toggle('button--secondary', complete)
+    button.classList.toggle('button--primary', !complete)
+
+    const unavailable = serverMode && !item.available
+    const busy = saving.has(item.day)
+    button.disabled = unavailable || busy
+    button.setAttribute('aria-busy', String(busy))
+    if (busy) button.textContent = 'Salvando…'
+    $('[data-content-status]').textContent = unavailable ? 'Vídeo em preparação' : complete ? 'Conteúdo concluído' : 'Aula disponível'
+    const copy = $('[data-complete-copy]')
+    const notice = messages.get(item.day)
+    copy.textContent = unavailable ? 'Aguarde a publicação da aula.' : busy ? 'Salvando seu progresso…' :
+      notice?.message || (complete ? 'Progresso salvo. Toque novamente para desfazer.' : 'Marque como concluído para salvar seu progresso.')
+    if (notice?.login) {
+      const link = document.createElement('a')
+      link.href = '/entrar?next=' + encodeURIComponent('/curso/rv30?day=' + item.day)
+      link.textContent = 'Entrar novamente e voltar à aula'
+      copy.append(' ', link)
+    }
+  }
+
   async function toggleComplete() {
-    const done = new Set(progressDays())
-    const result = await setProgressDay(selectedDay, !done.has(selectedDay))
-    if (result?.ok) renderContent()
-    else if (result?.message) $('[data-content-status]').textContent = result.message
+    const day = selectedDay
+    const item = CONTENT.find(value => value.day === day)
+    if (!item || saving.has(day) || (serverMode && !item.available)) return
+    const complete = !progressDays().includes(day)
+    saving.add(day)
+    renderCompletion(item)
+    try {
+      const result = await setProgressDay(day, complete)
+      if (result?.ok) messages.delete(day)
+      else messages.set(day, {
+        message: result?.message || 'Não foi possível confirmar. Tente novamente.',
+        login: ['SESSION_INVALID', 'AUTH_REQUIRED'].includes(result?.code)
+      })
+    } catch {
+      messages.set(day, { message: 'Não foi possível confirmar. Confira a conexão e tente novamente.' })
+    } finally {
+      saving.delete(day)
+      if (day === selectedDay) renderCompletion(item)
+      renderSidebar()
+      renderProgress()
+    }
   }
 
   document.addEventListener('click', (event) => {

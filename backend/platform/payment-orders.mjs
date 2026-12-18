@@ -22,13 +22,13 @@ const expose=(order,now)=>({id:order.id,courseId:'rv30',status:{paid:'approved',
 async function reserveCheckout(db,user,key,settings,now){
  const id=crypto.randomUUID()
  const pending=`from platform_payment_checkouts c join platform_orders o on o.id=c.order_id
-   where c.user_id=? and o.provider=? and (c.idempotency_key=? or (o.status='pending' and c.expires_at>?))`
+   where c.user_id=? and o.provider=? and (c.idempotency_key=? or (o.status='pending' and c.expires_at>? and o.amount_cents=?))`
  const batch=await db.batch([
   db.prepare(`insert into platform_orders(id,user_id,provider,provider_reference,status,amount_cents,currency,created_at,updated_at)
-    select ?,?,?,?,'pending',?,'BRL',?,? where not exists(select 1 `+pending+')').bind(id,user,settings.provider,id,settings.amountCents,now,now,user,settings.provider,key,now),
+    select ?,?,?,?,'pending',?,'BRL',?,? where not exists(select 1 `+pending+')').bind(id,user,settings.provider,id,settings.amountCents,now,now,user,settings.provider,key,now,settings.amountCents),
   db.prepare(`insert into platform_payment_checkouts(order_id,user_id,idempotency_key,seller_id,buyer_id,expires_at)
-    select id,?,?,?,?,? from platform_orders where id=?`).bind(user,key,settings.seller,buyerBinding(settings,user),now+CHECKOUT_LIFETIME,id),
-  db.prepare(`select o.id,o.status,o.amount_cents,c.preference_id,c.expires_at,c.seller_id,c.buyer_id `+pending+' order by (c.idempotency_key=?) desc,o.created_at desc limit 1').bind(user,settings.provider,key,now,key)
+    select id,?,?,?,?,? from platform_orders where id=?`).bind(user,key,settings.seller,buyerBinding(settings,user),Math.min(now+CHECKOUT_LIFETIME,settings.offer?.expiresAt??Infinity),id),
+  db.prepare(`select o.id,o.status,o.amount_cents,c.preference_id,c.expires_at,c.seller_id,c.buyer_id `+pending+' order by (c.idempotency_key=?) desc,o.created_at desc limit 1').bind(user,settings.provider,key,now,settings.amountCents,key)
  ])
  return batch[2].results[0]
 }
@@ -41,8 +41,11 @@ async function createOrder(request,env,session,now,settings,fetchImpl){
  await rateLimit(env,'payment-order:'+user,12,now)
  if(!settings.test&&(session.hasAccess||(session.enrollment?.revoked&&session.enrollment.source!=='payment')))
   fail(409,'PAYMENT_ACCESS_EXISTS','Confira sua matrícula atual em Meus cursos antes de comprar.')
+ if(input.coupon!=null&&input.coupon!==settings.offer?.code)
+  fail(409,'COUPON_EXPIRED','Cupom indisponível. Atualize a página e confira o valor antes de continuar.')
  const order=await reserveCheckout(db,user,key,settings,now)
  if(!order||order.expires_at<=now)fail(409,'PAYMENT_ORDER_EXPIRED','O checkout expirou. Reabra a página para tentar novamente.')
+ if(order.amount_cents!==settings.amountCents)fail(409,'PRICE_CHANGED','Atualize a página para conferir o novo preço.')
  if(order.seller_id!==settings.seller||order.buyer_id!==buyerBinding(settings,user))fail(409,'PAYMENT_ACCOUNT_CHANGED','Este checkout pertence a outra configuração de pagamento.')
  if(order.status==='pending'&&!order.preference_id){
   const claim=crypto.randomUUID()
@@ -172,6 +175,7 @@ export async function paymentOrderRoute(request,env,settings,now,fetchImpl,ctx,r
  if(!order)fail(404,'PAYMENT_ORDER_NOT_FOUND','Pedido não localizado para esta conta.')
  if(!match[2]&&request.method==='GET')return response({ok:true,order:expose(order,now)})
  if(match[2]==='checkout'&&request.method==='GET'){
+  if(order.amount_cents!==settings.amountCents)fail(409,'PRICE_CHANGED','Volte à inscrição e confira o valor atualizado.')
   if(!expose(order,now).checkoutUrl)fail(409,'PAYMENT_CHECKOUT_UNAVAILABLE','Este pedido não tem um checkout aberto.')
   return new Response(null,{status:303,headers:{Location:checkoutUrl(order.preference_id),'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}})
  }

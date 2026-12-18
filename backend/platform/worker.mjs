@@ -1,3 +1,4 @@
+import {christmasOffer} from './christmas.mjs'
 import {readQaBody} from '../qa/core.mjs'
 import {catalog,streamVideo} from '../review/handler.mjs'
 import {studentDashboard,openActivity,recordActivity} from './student.mjs'
@@ -46,9 +47,10 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
     await db.prepare('select count(*) as n from identity_metadata').first()
     const product=administration?(await getPublished()).course:{title:'RV 30',priceCents:49900,currency:'BRL',accessDurationDays:365}
     const salesEnabled=await salesReady()
+    const offer=salesEnabled?christmasOffer(time,paymentSettings):null
     const installmentPlan=salesEnabled&&paymentSettings?.interestFreeInstallments===3
       ?{installmentPlan:{interestFree:3}}:{}
-    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled,...installmentPlan,...(await previewReady()?{commercialCheckoutPreview:true}:{}),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,id:'rv30',totalDays:30}})
+    return response({ok:true,configured:true,qaOnly:env.PLATFORM_ENV!=='production',platformMode:true,platformIdentity:true,platformAdmin:administration,salesEnabled,...installmentPlan,...(await previewReady()?{commercialCheckoutPreview:true}:{}),registrationEnabled:!!registrationOrigin(env),...(paymentSettings?.test?{testCheckout:{amountCents:TEST_AMOUNT_CENTS,currency:'BRL'}}:{}),recoveryMode:emailProvider(env)?'email_code':'administrative_invite',environment:env.PLATFORM_ENV,activityRetentionDays:90,product:{...product,...(offer?{offer,priceCents:offer.priceCents}:{}),id:'rv30',totalDays:30}})
    }
    if(path==='/api/auth/login'&&request.method==='POST'){
     const result=await login(request,env,await readQaBody(request),time)
@@ -71,7 +73,10 @@ export function createPlatformHandler({now=()=>Date.now(),paymentFetch=fetch,reg
     return response({ok:true},200,{'Set-Cookie':sessionCookie('',0)})
    }
    if(path.startsWith('/api/auth/'))fail(503,'PUBLIC_AUTH_PENDING','O cadastro público continua fechado. Use o convite enviado pela equipe ou a recuperação por código.')
-   if(paymentSettings&&(path==='/api/orders'||path.startsWith('/api/orders/')))return await paymentOrderRoute(request,env,paymentSettings,time,paymentFetch,ctx,response,canCreateOrder)
+   if(paymentSettings&&(path==='/api/orders'||path.startsWith('/api/orders/'))){
+    const offer=!allowCheckoutPreview&&env.PUBLIC_SALES_ENABLED==='true'?christmasOffer(time,paymentSettings):null
+    return await paymentOrderRoute(request,env,offer?{...paymentSettings,offer,amountCents:offer.priceCents}:paymentSettings,time,paymentFetch,ctx,response,canCreateOrder)
+   }
    if(path.startsWith('/api/orders')||path.startsWith('/api/webhooks'))fail(503,'SALES_DISABLED','Vendas reais continuam desativadas. Nenhum pagamento é registrado neste ambiente.')
    const session=await authenticate(request,env,time),user=session.user
    if(path==='/api/account'&&request.method==='GET')return response({ok:true,isAdmin:session.isAdmin,roles:session.roles,account:{id:user.id,email:user.email,name:user.name,status:user.status,roles:session.roles,testAccount:env.PLATFORM_ENV!=='production'&&user.kind==='validation',...(paymentSettings&&isTestBuyer(session,paymentSettings)?{paymentTestEligible:true}:{}),...(isPreviewBuyer(session)?{commercialCheckoutPreviewEligible:true}:{}),identityVerification:user.verification_method,entitlements:session.hasAccess?['rv30']:[],access:session.enrollment?[{courseId:'rv30',status:session.enrollment.revoked?'revoked':session.hasAccess?'active':session.enrollment.expires_at<=time?'expired':'restricted',startsAt:new Date(session.enrollment.starts_at).toISOString(),expiresAt:new Date(session.enrollment.expires_at).toISOString(),source:session.enrollment.source}]:[]}})

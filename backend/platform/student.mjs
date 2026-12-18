@@ -19,7 +19,7 @@ export async function studentDashboard(env,session,items,now=Date.now()) {
  return {
   ok:true,course:{id:'rv30',title:'RV 30 — Treinos com Rosangela',totalDays:30,availableDays:available},
   enrollment:{status:session.hasAccess?'active':!user.grant_expires?'none':user.revoked?'revoked':user.grant_expires<=now?'expired':details?.starts_at>now?'scheduled':'restricted',startsAt:details?new Date(details.starts_at).toISOString():null,expiresAt:user.grant_expires?new Date(user.grant_expires).toISOString():null,source:details?.source||null},
-  progress:{completedDays:done.size,percent:Math.round(done.size/30*100)},
+  progress:{completedDayNumbers:[...done],completedDays:done.size,percent:Math.round(done.size/30*100)},
   activity:{validatedSeconds:totals.seconds,lastLessonDay:latest?.day||null,lastActivityAt:latest?new Date(latest.last_opened_at).toISOString():null},
   resume:session.hasAccess&&nextDay?{day:nextDay,positionSeconds:position}:null,
   history:visits.results.map(row=>({day:row.day,firstOpenedAt:new Date(row.first_opened_at).toISOString(),lastOpenedAt:new Date(row.last_opened_at).toISOString(),positionSeconds:row.position_seconds,completed:done.has(row.day)})),

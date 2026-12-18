@@ -45,3 +45,24 @@ test('gera capturas desktop e mobile para revisão visual por comparação', asy
     }
   }
 })
+
+test('RV30: revisão responsiva da conclusão e da calculadora', async ({page}) => {
+  const folder = path.resolve(__dirname, '../../output/qa-previews')
+  fs.mkdirSync(folder,{recursive:true})
+  await page.goto('/curso/rv30?demo=1&day=2')
+  await page.locator('[data-complete]').click()
+  await expect(page.locator('[data-complete]')).toHaveAttribute('aria-pressed','true')
+  await page.fill('[data-cardio-form] [name=age]','58')
+  await page.fill('[data-cardio-form] [name=resting]','65')
+  await page.selectOption('[data-cardio-form] [name=level]','treinado5')
+  await page.click('[data-cardio-form] button[type=submit]')
+  await expect(page.locator('[data-cardio-limits]')).toContainText('137,8 bpm')
+  for (const [width,height] of [[320,700],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1366,768],[1440,900],[1920,1080]]) {
+    await page.setViewportSize({width,height})
+    if ([390,768,1366,1440,1920].includes(width)) {
+      await page.locator('[data-cardio-results]').evaluate(el=>el.scrollIntoView({block:'center'}))
+      await page.screenshot({path:path.join(folder,'cardio-'+width+'.png'),animations:'disabled'})
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),String(width)).toBeLessThanOrEqual(1)
+  }
+})

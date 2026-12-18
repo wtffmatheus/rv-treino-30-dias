@@ -19,7 +19,7 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   const db=await mf.getD1Database('QA_DB'),outbox=[]
   for(const name of schemas)for(const sql of fs.readFileSync(name,'utf8').replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await db.prepare(sql).run()
   const hash=await hashPassword(password,pepper)
-  for(const user of ['student','other','commercial','commercial-other']){
+  for(const user of ['student','other','commercial','commercial-other','commercial-natal']){
    await db.prepare('insert into qa_users(id,email,name,password_salt,password_hash,created_at) values(?,?,?,?,?,?)').bind(user,user+'@example.test','Aluno de QA',hash.salt,hash.hash,start).run()
    await db.prepare("insert into identity_metadata values(?,?,?,'owner_provisioned')").bind(user,user.startsWith('commercial')?'commercial':'validation',start).run()
    await db.prepare("insert into user_roles(user_id,role,assigned_at) values(?,'student',?)").bind(user,start).run()
@@ -223,6 +223,23 @@ const start=Date.UTC(2026,10,29,13),duration=365*86400000
   merchant={...merchant,id:merchantId,external_reference:financedId,preference_id:preference,total_amount:499,payments:[{id}]}
   assert.equal((await notify(true,plan)).status,200)
   assert.equal((await call('/orders/'+financedId,{runtime:plan,cookie:otherBuyer})).body.order.status,'approved')
+  const end=Date.parse('2027-01-01T00:00:00-03:00')
+  const quote=async()=> (await call('/config',{runtime:plan,handler:publicApp})).body.product
+  now=end-60000
+  const natal=await login('commercial-natal',plan)
+  const buyChristmas=()=>call('/orders',{runtime:plan,handler:publicApp,method:'POST',cookie:natal,headers:{Origin:origin,'Idempotency-Key':randomUUID()},body:{productId:'rv30',coupon:'NATAL10',amountCents:1}})
+  preference=seller+'-'+randomUUID()
+  assert.equal((await quote()).priceCents,44910)
+  const sale=await buyChristmas()
+  assert.equal(sale.status,201)
+  assert.equal(sale.body.order.amountCents,44910)
+  assert.equal(draft.items[0].unit_price,449.1)
+  assert.equal(Date.parse(draft.expiration_date_to),end)
+  assert.equal((await buyChristmas()).body.order.id,sale.body.order.id)
+  now=end
+  assert.equal((await quote()).priceCents,49900)
+  assert.equal((await buyChristmas()).status,409)
+  assert.equal((await call('/orders/'+sale.body.order.id+'/checkout',{runtime:plan,handler:publicApp,cookie:natal})).status,409)
   console.log('Mercado Pago: confirmação, matrícula e e-mail testados em D1 local para compra simulada de R$ 0,50 e checkout comercial simulado de R$ 499,00.')
  }finally{await mf.dispose()}
 })().catch(error=>{console.error(error);process.exitCode=1})
