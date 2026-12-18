@@ -20,7 +20,7 @@ on:
       - feat/rv30-auth-cursos-20261122
       - feat/rv30-branding
   pull_request:
-    branches: [main]
+    branches: [main, feat/rv30-branding]
 jobs:
   quality:
     runs-on: ubuntu-latest

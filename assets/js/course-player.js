@@ -69,11 +69,14 @@
     if (focus) copy.querySelector('h2').setAttribute('tabindex', '-1'), copy.querySelector('h2').focus()
   }
   toggle.addEventListener('click', async () => {
-    toggle.disabled = true; const complete = !done.has(current.id)
-    const saved = await window.RVApi.request('/api/courses/' + id + '/lessons/' + encodeURIComponent(current.id) + '/progress', { method: 'PUT', body: { complete } })
+    if (toggle.disabled) return
+    const lessonId = current.id
+    toggle.disabled = true; const complete = !done.has(lessonId)
+    const saved = await window.RVApi.request('/api/courses/' + id + '/lessons/' + encodeURIComponent(lessonId) + '/progress', { method: 'PUT', keepalive: true, body: { complete } })
     toggle.disabled = false
-    if (!saved.ok) { feedback.textContent = saved.message; return }
-    if (complete) done.add(current.id); else done.delete(current.id)
+    if (!saved.ok) { feedback.textContent = (result.lessons.find(x => x.id === lessonId)?.title || 'Aula') + ' — ' + saved.message; return }
+    if (complete) done.add(lessonId); else done.delete(lessonId)
+    if (lessonId !== current.id) { paint(); return }
     feedback.textContent = complete ? 'Aula concluída. Progresso salvo.' : 'Conclusão removida.'; paint()
   })
   next.addEventListener('click', () => { const index = result.lessons.indexOf(current); if (result.lessons[index + 1]) open(result.lessons[index + 1], true) })

@@ -45,7 +45,7 @@
     const lead = document.querySelector('.student-hero-lead')
     if (lead) lead.textContent = 'Seu programa, suas aulas e o progresso registrado na sua conta.'
     const availableDays = Array.isArray(result.course.availableDays) ? result.course.availableDays : []
-    const completedDaySet = new Set(result.history.filter((item) => item.completed).map((item) => item.day))
+    const completedDaySet = new Set(result.progress.completedDayNumbers ?? result.history.filter((item) => item.completed).map((item) => item.day))
 
     const card = node('article', undefined, 'student-program glass')
     const heading = node('div', undefined, 'student-program-heading')

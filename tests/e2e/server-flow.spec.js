@@ -30,7 +30,7 @@ async function mockApi(page, options = {}) {
     try { body = request.postDataJSON() } catch {}
     calls.push({ path: url.pathname, search: url.search, method: request.method(), body, headers: await request.allHeaders() })
     const json = (value, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(value) })
-    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, installmentPlan: state.installmentPlan, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
+    if (url.pathname === '/api/config') return json({ ok: true, configured: true, qaOnly: state.qaOnly === true, salesEnabled: state.salesEnabled, installmentPlan: state.installmentPlan, commercialCheckoutPreview: state.commercialCheckoutPreview === true, testCheckout: state.testCheckout ? { amountCents: 50, currency: 'BRL' } : undefined, environment: 'test', product: { id: 'rv30', title: 'RV 30', totalDays: 30, accessDurationDays: 365, paymentProvider: 'asaas', offer: state.offer, ...(state.priceCents === undefined ? {} : { priceCents: state.priceCents, currency: 'BRL' }) } })
     if (url.pathname === '/api/account') {
       if (!state.authenticated) return json({ ok: false, code: 'AUTH_REQUIRED', message: 'Entre novamente para continuar.' }, 401)
       return json({ ok: true, account: { id: USER, name: 'Conta de teste', email: state.role === 'admin' ? 'responsavel@example.test' : (state.buyerEmail || 'novo@example.test'), status: 'active', testAccount: state.qaOnly === true, paymentTestEligible: state.paymentTestEligible === true, commercialCheckoutPreviewEligible: state.commercialCheckoutPreviewEligible === true, entitlements: state.purchased ? ['rv30'] : [] }, isAdmin: state.role === 'admin' })
@@ -487,4 +487,16 @@ test('Checkout de homologação usa R$ 0,50 e exige validação do servidor para
   await expect(page.locator('h1')).toHaveText('Pagamento aprovado.')
   await expect(page.locator('[data-confirm-copy]')).toContainText('365 dias')
   await expect(page.getByText('Em produção, esta página deve liberar acesso', { exact: false })).toHaveCount(0)
+})
+
+test('Natal RV30: oferta pública e checkout usam o mesmo preço do servidor', async ({ page }) => {
+  const { calls } = await mockApi(page, { authenticated:true, salesEnabled:true, priceCents:44910, offer:{code:'NATAL10'} })
+  for (const url of ['/', '/checkout/rv30']) {
+    await page.goto(url)
+    await expect(page.locator('[data-rv-offer]')).toContainText('NATAL10')
+    await expect(page.locator('[data-price-total], [data-order-total]').first()).toContainText('449,10')
+    await expect(page.locator('[data-price-daily], [data-order-daily]').first()).toContainText('14,97')
+  }
+  await page.locator('[data-checkout-config-error] button').click()
+  await expect.poll(()=>calls.find(c=>c.path==='/api/orders')?.body).toEqual({productId:'rv30',coupon:'NATAL10'})
 })

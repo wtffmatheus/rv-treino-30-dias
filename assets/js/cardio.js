@@ -2,9 +2,13 @@
   'use strict'
   // Formula de Karvonen, apenas para referencia educativa (nao diagnostico).
   const LEVELS = Object.freeze({
-    sedentario: { low: 0.50, high: 0.70 },
-    treinado: { low: 0.60, high: 0.80 },
-    atleta: { low: 0.65, high: 0.85 }
+    orientado40: { low: 40, high: 40 },
+    sedentario: { low: 50, high: 50 },
+    orientado70: { low: 70, high: 70 },
+    treinado3: { low: 60, high: 60 },
+    treinado5: { low: 75, high: 75 },
+    treinado7: { low: 80, high: 80 },
+    atleta: { low: 65, high: 85 }
   })
   const PREFIX = 'rv30-cardio-demo-v1:'
   const parse = (x) => x === '' || x == null ? NaN : Number(x)
@@ -20,11 +24,13 @@
       throw new RangeError('A FC maxima deve ser valida e maior que a FC de repouso.')
     }
     const { low, high } = LEVELS[level]
+    const target = percent => Math.round((resting * 100 + (max - resting) * percent) / 10) / 10
+    const lowerExact = target(low), upperExact = target(high)
     return Object.freeze({
       age, resting, max, measured, level,
-      lowPct: Math.round(low * 100), highPct: Math.round(high * 100),
-      lower: Math.round((max - resting) * low + resting),
-      upper: Math.round((max - resting) * high + resting)
+      lowPct: low, highPct: high,
+      lowerExact, upperExact,
+      lower: Math.round(lowerExact), upper: Math.round(upperExact)
     })
   }
   function compare(value, limits) {
@@ -54,10 +60,13 @@
     const show = (result) => {
       calculated = result
       output.hidden = false
-      limits.textContent = result.lower + ' a ' + result.upper + ' bpm (' + result.lowPct + '% a ' + result.highPct + '% da FC de reserva)'
+      const bpm = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+      limits.textContent = result.lowPct === result.highPct
+        ? bpm(result.lowerExact) + ' bpm (' + result.lowPct + '% da FC de reserva)'
+        : bpm(result.lowerExact) + ' a ' + bpm(result.upperExact) + ' bpm (' + result.lowPct + '% a ' + result.highPct + '% da FC de reserva)'
       info.textContent = result.measured
-        ? 'FC maxima informada pelo usuario; a interpretacao depende de como foi obtida.'
-        : 'FC maxima estimada: ' + result.max + ' bpm (220 - idade). Esse metodo pode apresentar erro significativo.'
+        ? 'FC máxima medida de ' + result.max + ' bpm. A interpretação depende do teste realizado.'
+        : 'FC máxima estimada: ' + result.max + ' bpm (220 - idade). Esse metodo pode apresentar erro significativo.'
       interpretation.textContent = 'Compare com uma leitura real de monitor cardiaco. O site nao mede sua FC automaticamente.'
       reading.value = ''
     }
@@ -71,6 +80,11 @@
         }
       } catch { /* perfil invalido nao impede uso */ }
     }
+    form.addEventListener('input', () => {
+      calculated = null
+      output.hidden = true
+      status.textContent = ''
+    })
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       status.textContent = ''
@@ -103,11 +117,15 @@
     $('[data-cardio-compare]').addEventListener('click', () => {
       try {
         const value = compare(reading.value, calculated)
+        if (calculated.lowPct === calculated.highPct) {
+          interpretation.textContent = 'Leitura ' + (value === 'dentro' ? 'próxima da' : value + ' da') + ' referência arredondada de ' + calculated.lower + ' bpm. Não ajuste o esforço apenas para atingir esse número.'
+          return
+        }
         interpretation.textContent = value === 'dentro'
-          ? 'Leitura dentro da faixa estimada. Isso nao prova queima de gordura.'
+          ? 'Leitura dentro da faixa estimada. Isso não comprova emagrecimento.'
           : value === 'abaixo'
-            ? 'Leitura abaixo da faixa estimada. Nao aumente o esforco apenas para atingir um numero.'
-            : 'Leitura acima da faixa estimada. Respeite seus limites e orientacoes profissionais.'
+            ? 'Leitura abaixo da faixa estimada. Não aumente o esforço apenas para atingir um número.'
+            : 'Leitura acima da faixa estimada. Respeite seus limites e orientações profissionais.'
       } catch (error) { interpretation.textContent = error.message }
     })
     remove.addEventListener('click', () => {

@@ -75,7 +75,11 @@
       button.disabled = true
       button.setAttribute('aria-busy', 'true')
       button.textContent = 'Preparando pagamento…'
-      const result = await window.RVApi.request('/api/orders', { method: 'POST', body: { productId: 'rv30' }, headers: { 'Idempotency-Key': idempotencyKey } })
+      const result = await window.RVApi.request('/api/orders', { method: 'POST', body: { productId: 'rv30', ...(window.RVApi.offer ? { coupon: window.RVApi.offer.code } : {}) }, headers: { 'Idempotency-Key': idempotencyKey } })
+      if (result.ok && !paymentTest && result.order?.amountCents !== window.RVApi.priceCents) {
+        result.ok = false
+        result.message = 'O preço mudou. Atualize a página e confira o total antes de prosseguir.'
+      }
       if (result.ok && result.order?.checkoutUrl) {
         const orderId = String(result.order.id || '')
         const checkoutPath = `/api/orders/${orderId}/checkout`

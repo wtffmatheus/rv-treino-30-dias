@@ -51,3 +51,36 @@ test('Player: catálogo remoto não herda semanas editoriais da demonstração',
  await expect(page.locator('[data-select-day="1"]')).toContainText('Aula disponível')
  await expect(page.locator('[data-select-day="30"]')).toContainText('Conteúdo em preparação')
 })
+
+test('Dia 2: troca de aula durante gravação, persistência e sessão expirada', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844})
+  await fixture(page,'network')
+  let writes=0, saved=false, release
+  const hold=new Promise(resolve=>{release=resolve})
+  await page.route('**/api/courses/rv30',route=>route.fulfill({json:{
+    ok:true,lessons:[2,3].map(day=>({day,title:'Dia '+day,available:true})),progress:saved?[2]:[]
+  }}))
+  await page.route('**/api/courses/rv30/progress/2',async route=>{
+    writes++
+    if(writes>1)return route.fulfill({status:401,json:{ok:false,code:'SESSION_INVALID',message:'Sua sessão terminou.'}})
+    await hold
+    saved=route.request().postDataJSON().complete
+    await route.fulfill({json:{ok:true,day:2,complete:saved}})
+  })
+  await page.goto('/curso/rv30?day=2')
+  const button=page.locator('[data-complete]')
+  await button.click()
+  await expect(button).toBeDisabled()
+  await page.locator('[data-day-picker]').selectOption('3')
+  await expect(button).toBeEnabled()
+  release()
+  await expect(page.locator('[data-progress-title]')).toHaveText('1 de 30')
+  await expect(button).toHaveAttribute('aria-pressed','false')
+  await page.locator('[data-day-picker]').selectOption('2')
+  await page.reload()
+  await expect(button).toHaveAttribute('aria-pressed','true')
+  expect(writes).toBe(1)
+  await button.click()
+  await expect(page.locator('[data-complete-copy] a')).toHaveAttribute('href','/entrar?next=%2Fcurso%2Frv30%3Fday%3D2')
+  await expect(button).toHaveAttribute('aria-pressed','true')
+})
