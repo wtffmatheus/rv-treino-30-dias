@@ -273,7 +273,6 @@
 
   function renderContent() {
     const item = CONTENT.find(value=>value.day===selectedDay)
-    const done = new Set(progressDays())
     if (!item) return
 
     $('[data-day-pill]').textContent = item.day === 0 ? 'INTRODUÇÃO' : `DIA ${String(item.day).padStart(2, '0')}`
@@ -287,7 +286,6 @@
     informed.textContent=item.durationInformed?'Duração informada: '+item.durationInformed:''
     $('[data-type]').textContent = item.type
     $('[data-objective]').textContent = item.objective
-    $('[data-content-status]').textContent = done.has(item.day) ? 'Conteúdo concluído' : 'Conteúdo disponível'
     const warning = item.instructions.find(([title]) => title === 'Aviso')
     const tipBox = $('[data-tip-box]')
     if (tipBox) {
@@ -343,7 +341,7 @@
   const messages = new Map()
   function renderCompletion(item) {
     const button = $('[data-complete]')
-    const complete = done.has(item.day)
+    const complete = progressDays().includes(item.day)
     button.textContent = complete ? '✓ Concluído' : 'Marcar como concluído'
     button.setAttribute('aria-pressed', String(complete))
     button.classList.toggle('button--secondary', complete)

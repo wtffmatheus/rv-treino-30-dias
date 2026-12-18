@@ -17,11 +17,11 @@
     const level = String(data?.level || '')
     if (!Number.isInteger(age) || age < 18 || age > 100) throw new RangeError('Informe idade entre 18 e 100 anos.')
     if (!Number.isInteger(resting) || resting < 35 || resting > 125) throw new RangeError('Confira sua FC de repouso (35 a 125 bpm).')
-    if (!Object.hasOwn(LEVELS, level)) throw new RangeError('Escolha seu nivel de condicionamento.')
+    if (!Object.hasOwn(LEVELS, level)) throw new RangeError('Escolha seu nível de condicionamento.')
     const measured = !(data.maxMeasured == null || data.maxMeasured === '')
     const max = measured ? parse(data.maxMeasured) : 220 - age
     if (!Number.isInteger(max) || max < 90 || max > 240 || max <= resting + 10) {
-      throw new RangeError('A FC maxima deve ser valida e maior que a FC de repouso.')
+      throw new RangeError('A FC máxima deve ser válida e maior que a FC de repouso.')
     }
     const { low, high } = LEVELS[level]
     const target = percent => Math.round((resting * 100 + (max - resting) * percent) / 10) / 10
@@ -66,8 +66,8 @@
         : bpm(result.lowerExact) + ' a ' + bpm(result.upperExact) + ' bpm (' + result.lowPct + '% a ' + result.highPct + '% da FC de reserva)'
       info.textContent = result.measured
         ? 'FC máxima medida de ' + result.max + ' bpm. A interpretação depende do teste realizado.'
-        : 'FC máxima estimada: ' + result.max + ' bpm (220 - idade). Esse metodo pode apresentar erro significativo.'
-      interpretation.textContent = 'Compare com uma leitura real de monitor cardiaco. O site nao mede sua FC automaticamente.'
+        : 'FC máxima estimada: ' + result.max + ' bpm (220 - idade). Esse método pode apresentar erro significativo.'
+      interpretation.textContent = 'Compare com uma leitura real de monitor cardíaco. O site não mede sua FC automaticamente.'
       reading.value = ''
     }
     if (key) {
